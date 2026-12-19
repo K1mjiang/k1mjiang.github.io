@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://k1mjiang.github.io/sitemap.xml

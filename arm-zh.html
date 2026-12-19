@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f8f7f2"><script src="theme.js"></script>
+<title>三根腱驱动的柔性手术机械臂 · Kaimeng Jiang</title>
+<meta name="description" content="这是我和队友在辛辛那提大学的毕业设计。手术器械要通过狭窄入口到达目标，直杆的运动范围有限。我们让三根腱穿过一串圆盘，围绕中心轴相隔 120°。改变它们的相对长度，就能改变臂的弯曲方向。">
+<meta name="author" content="Kaimeng Jiang">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://k1mjiang.github.io/arm-zh.html">
+<link rel="alternate" hreflang="en" href="https://k1mjiang.github.io/arm.html">
+<link rel="alternate" hreflang="zh-CN" href="https://k1mjiang.github.io/arm-zh.html">
+<link rel="alternate" hreflang="x-default" href="https://k1mjiang.github.io/arm.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:site_name" content="Kaimeng Jiang">
+<meta property="og:url" content="https://k1mjiang.github.io/arm-zh.html">
+<meta property="og:title" content="三根腱驱动的柔性手术机械臂 · Kaimeng Jiang">
+<meta property="og:description" content="这是我和队友在辛辛那提大学的毕业设计。手术器械要通过狭窄入口到达目标，直杆的运动范围有限。我们让三根腱穿过一串圆盘，围绕中心轴相隔 120°。改变它们的相对长度，就能改变臂的弯曲方向。">
+<meta property="og:image" content="https://k1mjiang.github.io/share-zh.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="姜凯萌 · 医疗机器人与具身智能">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="三根腱驱动的柔性手术机械臂 · Kaimeng Jiang">
+<meta name="twitter:description" content="这是我和队友在辛辛那提大学的毕业设计。手术器械要通过狭窄入口到达目标，直杆的运动范围有限。我们让三根腱穿过一串圆盘，围绕中心轴相隔 120°。改变它们的相对长度，就能改变臂的弯曲方向。">
+<meta name="twitter:image" content="https://k1mjiang.github.io/share-zh.jpg">
+<meta name="twitter:image:alt" content="姜凯萌 · 医疗机器人与具身智能"><link rel="stylesheet" href="paper.css">
+<body id="top"><header><a class="name" href="zh.html#top">姜凯萌</a>
+<nav><a href="zh.html#history">工作</a><a href="zh.html#work">项目</a><a href="zh.html#opensource">开源</a><a href="zh.html#about">关于</a></nav><div class="tools"><a class="lang" href="arm.html" lang="en">English</a>
+<button id="theme-toggle" type="button" aria-label="切换到深色模式">
+<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path class="moon" d="M20.6 14.1A9 9 0 0 1 9.9 3.4a9 9 0 1 0 10.7 10.7Z"/>
+<g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 1.5v2M12 20.5v2M1.5 12h2M20.5 12h2M4.6 4.6 6 6M18 18l1.4 1.4M4.6 19.4 6 18M18 6l1.4-1.4"/></g>
+</svg></button></div></header><main><article class="essay"><a class="go back" href="zh.html#arm">← 返回项目选录</a><h1>三根腱驱动的柔性手术机械臂</h1><div class="meta">辛辛那提大学　·　2024–25</div><figure class="drawing">
+<svg id="plate" viewBox="0 0 560 435" role="img" aria-label="柔性机械臂弯曲示意，拖动橙点或使用下方滑杆">
+<g id="drawing" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linejoin="round"></g>
+<g id="knob" fill="var(--orange)"><circle r="23" fill="transparent"/><circle r="12" fill="var(--sheet)" stroke="var(--orange)"/><circle r="7"/><path d="M-4-19L0-24 4-19M-4 19L0 24 4 19" fill="none" stroke="var(--orange)" stroke-width="1.6"/></g>
+</svg>
+<figcaption><span><i>Fig. 1</i> 柔性手术机械臂</span>
+<label for="bend">弯曲角</label><input type="range" min="61" max="117" value="87" aria-label="弯曲角度示意" id="bend"><output for="bend"></output><button id="restore" title="恢复初始角度" aria-label="恢复初始角度">↺</button></figcaption>
+</figure><h3>弯曲之后，末端能到哪里？</h3><p>这是我和队友在辛辛那提大学的毕业设计。手术器械要通过狭窄入口到达目标，直杆的运动范围有限。我们让三根腱穿过一串圆盘，围绕中心轴相隔 120°。改变它们的相对长度，就能改变臂的弯曲方向。</p><p>拖动橙色圆点可以观察末端轨迹。图中用一段等曲率圆弧近似弯曲形状，角度范围只用于交互演示。</p><h3>相关论文</h3><p>Yubo Wang, Chenxu Liu, <strong>Kaimeng Jiang</strong>, Bairong Wu, Shiyu Chen, Janet Dong, Awais Ashfaq. <i>Innovative Flexible Robotic Arm for Enhanced Precision in Transaortic Surgical Myectomy.</i> ASME IMECE 2025.</p><aside><a href="https://researchdirectory.uc.edu/p/157287" target="_blank" rel="noreferrer">辛辛那提大学论文记录 ↗</a></aside><a class="go back" href="zh.html#arm">← 返回项目选录</a></article></main><footer><i>Kaimeng Jiang</i><a href="#top">回到页首 ↑</a></footer>
+<script src="arm.js"></script><script src="site.js"></script></body></html>

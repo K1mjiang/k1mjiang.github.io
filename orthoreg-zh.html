@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f8f7f2"><script src="theme.js"></script>
+<title>OrthoReg · Kaimeng Jiang</title>
+<meta name="description" content="桌上这两块骨模型可以移动。戴上头显，能看到几片彩色的截骨平面，跟着骨头一起转。">
+<meta name="author" content="Kaimeng Jiang">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://k1mjiang.github.io/orthoreg-zh.html">
+<link rel="alternate" hreflang="en" href="https://k1mjiang.github.io/orthoreg.html">
+<link rel="alternate" hreflang="zh-CN" href="https://k1mjiang.github.io/orthoreg-zh.html">
+<link rel="alternate" hreflang="x-default" href="https://k1mjiang.github.io/orthoreg.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:site_name" content="Kaimeng Jiang">
+<meta property="og:url" content="https://k1mjiang.github.io/orthoreg-zh.html">
+<meta property="og:title" content="OrthoReg · Kaimeng Jiang">
+<meta property="og:description" content="桌上这两块骨模型可以移动。戴上头显，能看到几片彩色的截骨平面，跟着骨头一起转。">
+<meta property="og:image" content="https://k1mjiang.github.io/share-zh.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="姜凯萌 · 医疗机器人与具身智能">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="OrthoReg · Kaimeng Jiang">
+<meta name="twitter:description" content="桌上这两块骨模型可以移动。戴上头显，能看到几片彩色的截骨平面，跟着骨头一起转。">
+<meta name="twitter:image" content="https://k1mjiang.github.io/share-zh.jpg">
+<meta name="twitter:image:alt" content="姜凯萌 · 医疗机器人与具身智能"><link rel="stylesheet" href="paper.css">
+<body id="top"><header><a class="name" href="zh.html#top">姜凯萌</a>
+<nav><a href="zh.html#history">工作</a><a href="zh.html#work">项目</a><a href="zh.html#opensource">开源</a><a href="zh.html#about">关于</a></nav><div class="tools"><a class="lang" href="orthoreg.html" lang="en">English</a>
+<button id="theme-toggle" type="button" aria-label="切换到深色模式">
+<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path class="moon" d="M20.6 14.1A9 9 0 0 1 9.9 3.4a9 9 0 1 0 10.7 10.7Z"/>
+<g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 1.5v2M12 20.5v2M1.5 12h2M20.5 12h2M4.6 4.6 6 6M18 18l1.4 1.4M4.6 19.4 6 18M18 6l1.4-1.4"/></g>
+</svg></button></div></header><main><article class="essay"><a class="go back" href="zh.html#orthoreg">← 返回项目选录</a><h1>OrthoReg</h1><div class="meta">上海交通大学　·　2025–26</div><h3>在 Vision Pro 里做骨科手术导航</h3><p>桌上这两块骨模型可以移动。戴上头显，能看到几片彩色的截骨平面，跟着骨头一起转。</p><p>我做了标记跟踪、点配准和三维叠加。这里最难判断的是，探针已经采了几个点，什么时候可以停？</p><h3>采点的位置很重要</h3><p>假如所有采样点都集中在股骨的一端，这一端可以对得很齐，另一端却可能偏出很远。在 OrthoReg-World 里，我们把观测质量和采样位置一起考虑，决定继续采点、换个区域，还是固定这次配准的结果。</p><p>我在实体骨模型上验证了配准和跟踪流程。</p><a class="go back" href="zh.html#orthoreg">← 返回项目选录</a></article></main><footer><i>Kaimeng Jiang</i><a href="#top">回到页首 ↑</a></footer>
+<script src="site.js"></script></body></html>
