@@ -1,214 +1,366 @@
-// Illustrative geometry, in millimetres. Local origin at the grasper pivot.
-// Every image is projected from the same rigid transform; no video or camera access.
 (()=>{
- const panel=document.querySelector('#pose')
- if(!panel)return
- const fields=[...panel.querySelectorAll('input[type=range]')]
- const overlay=panel.querySelector('#pose-overlay'),axes=panel.querySelector('#pose-axes')
- const rad=Math.PI/180
- const add=(a,b,s=1)=>a.map((v,i)=>v+s*b[i])
- const sub=(a,b)=>add(a,b,-1)
- const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
- const unit=a=>{const m=Math.hypot(...a)||1;return a.map(v=>v/m)}
- const cross=([x,y,z],[i,j,k])=>[y*k-z*j,z*i-x*k,x*j-y*i]
- function orientation(roll,pitch,yaw){
-  const [a,b,c]=[roll,pitch,yaw].map(n=>n*rad)
-  const [cr,cp,cy]=[a,b,c].map(Math.cos),[sr,sp,sy]=[a,b,c].map(Math.sin)
-  // Intrinsic ZYX; columns are the rotated local basis axes.
-  return [[cy*cp,sy*cp,-sp],[cy*sp*sr-sy*cr,sy*sp*sr+cy*cr,cp*sr],
-          [cy*sp*cr+sy*sr,sy*sp*cr-cy*sr,cp*cr]]
+// Two calibrated cameras, six physical landmarks and a fixed jaw opening.
+// The image matcher uses reference patches from separate renders, never the
+// test pose or points from a neighbouring frame.
+const [W,H]=stereoCalibration.size
+const landmarks=stereoCalibration.points, cameras=stereoCalibration.cameras
+const radians=Math.PI/180
+const strides=[3,4,5].map(step=>{
+ const samples=[]
+ for(let v=-8;v<=8;v++)for(let u=-8;u<=8;u++)samples.push(step*(v*W+u))
+ return Int32Array.from(samples)
+})
+const templates=stereoCalibration.bank.map(cam=>cam.map(entry=>entry.map(([dx,dy,data])=>{
+ const patch=Float32Array.from(atob(data),v=>v.charCodeAt(0))
+ const mean=patch.reduce((a,v)=>a+v,0)/patch.length
+ const norm=Math.sqrt(patch.reduce((a,v)=>a+(v-mean)**2,0))
+ return {dx,dy,filter:patch.map(v=>(v-mean)/norm)}
+})))
+// Sparse normalized cross-correlation and local, subpixel peak interpolation.
+function correlate(pixels,pattern,index,delta){
+ let sum=0,sum2=0,dot=0
+ for(let i=0;i<289;i++){
+  const v=pixels[index+delta[i]]
+  sum+=v;sum2+=v*v;dot+=pattern[i]*v
  }
- const mesh=[],points=[]
- const vertex=p=>{points.push(p);return points.length-1}
- const triangle=(a,b,c,m)=>{
-  const n=unit(cross(sub(points[b],points[a]),sub(points[c],points[a])))
-  mesh.push({a,b,c,n,m})
+ return dot/Math.sqrt(Math.max(1,sum2-sum*sum/289))
+}
+function search(im,bank,number,origin,radius,prior=false){
+ const delta=strides[number===4?2:number===5?1:0]
+ const hit={score:-2}
+ function compare(filter,x,y){
+  const score=correlate(im,filter,x+y*W,delta)-(prior ? .001*((x-origin[0])**2+(y-origin[1])**2):0)
+  if(score>hit.score){hit.score=score;hit.x=x;hit.y=y;hit.filter=filter}
  }
- const quad=(a,b,c,d,m)=>{triangle(a,b,c,m);triangle(a,c,d,m)}
- const steel=[153,176,205],brushed=[117,144,180],darkSteel=[48,69,98],navy=[27,58,108],rim=[192,207,219]
- // Revolved profiles form the shaft, bearings and machined collars.
- function turn(profile,mat,axle=false){
-  let previous
-  const count=56
-  for(const [x,r] of profile){
-   const ring=Array.from({length:count},(_,i)=>{
-    const a=i*2*Math.PI/count,y=r*Math.cos(a),z=r*Math.sin(a)
-    return vertex(axle?[y,z,x]:[x,y,z])
-   })
-   if(previous)for(let i=0;i<count;i++){
-    const j=(i+1)%count
-    quad(previous[i],previous[j],ring[j],ring[i],mat)
-   }
-   previous=ring
-  }
+ for(const example of bank){
+  const {dx,dy,filter}=example[number]
+  const cx=Math.round(origin[0]+(prior?0:dx)),cy=Math.round(origin[1]+(prior?0:dy))
+  const bottom=Math.min(H-42,cy+radius),right=Math.min(W-42,cx+radius)
+  const step=prior?2:4
+  for(let y=Math.max(42,cy-radius);y<=bottom;y+=step)
+   for(let x=Math.max(42,cx-radius);x<=right;x+=step)compare(filter,x,y)
  }
- turn([[-64,0],[-64,5],[-63.3,5.8],[-28,5.8],[-27,5],[-27,0]],brushed)
- turn([[-62,5.75],[-61.6,6.1],[-60,6.1],[-59.7,5.75]],rim)
- turn([[-39,5.7],[-38.4,6.3],[-32,6.3],[-31.4,5.7]],navy)
- for(const x of [-37,-35,-33])turn([[x-.28,6.25],[x,6.5],[x+.28,6.25]],steel)
- turn([[-30,5.7],[-29,7],[-17,7],[-16,5.6]],steel)
- for(const x of [-28,-19])turn([[x,6.9],[x+.3,7.12],[x+1.1,7.12],[x+1.4,6.9]],darkSteel)
- turn([[-16.5,0],[-16.5,5.7],[-14,5.7],[-13.5,5],[-13.5,0]],darkSteel)
- function prism(shape,front,back,mat,edge=mat){
-  const n=shape.length
-  const faces=[front,back].map(z=>shape.map(([x,y])=>vertex([x,y,z])))
-  for(const face of faces)for(let j=1;j<n-1;j++)triangle(face[0],face[j],face[j+1],mat)
-  for(let j=0;j<n;j++){
-   const k=(j+1)%n
-   quad(faces[0][j],faces[0][k],faces[1][k],faces[1][j],edge)
-  }
+ const {x,y,filter}=hit
+ for(let v=y-3;v<=y+3;v++)for(let u=x-3;u<=x+3;u++)compare(filter,u,v)
+ const center=hit.x+W*hit.y
+ function refine(step){
+  const a=correlate(im,filter,center-step,delta),b=correlate(im,filter,center+step,delta)
+  return Math.max(-.5,Math.min(.5,(b-a)/Math.max(.00001,2*(2*hit.score-a-b))))
  }
- // Opposing curved, serrated jaws, with a chamfer following each edge.
- for(const side of [-1,1]){
-  const bands=[]
-  for(let i=0;i<=28;i++){
-   const t=i/28,x=3+43*t
-   const y=side*(2.8+10*t+2.1*t*t)
-   const u=(3.35-1.8*t)*(i===28?.35:1),v=2.8-1.4*t
-   const section=[[1,.62],[.74,1],[-.74,1],[-1,.62],[-1,-.62],[-.74,-1],[.74,-1],[1,-.62]]
-   const ring=section.map(([a,b])=>vertex([x,y+a*u,v*b]))
-   const past=bands.at(-1)
-   if(past)for(let j=0;j<8;j++){
-    const k=(j+1)%8
-    quad(past[j],past[k],ring[k],ring[j],j===1||j===5?steel:j%2?brushed:rim)
-   }
-   if(i===28)for(let j=1;j<7;j++)triangle(ring[0],ring[j],ring[j+1],brushed)
-   if(i>6&&i<28&&i%2===1){
-    const h=y-side*(u-.6)
-    prism([[x-1.27,h-side*.36],[x+.1,h-side*1.8],[x+1.27,h+side*.36]],v*.75,-v*.75,brushed,darkSteel)
-   }
-   bands.push(ring)
-  }
-  prism([[-15,-4.8],[-8,-5],[0,-6.5],[4,-4.6],[5.4,0],[4,4.6],[0,6.5],[-8,5],[-15,4.8]],side*3.2,side*4.5,steel,brushed)
-  prism([[-12,-1.6],[-6,-1.6],[-5,0],[-6,1.6],[-12,1.6],[-13,0]],side*4.5,side*4.61,darkSteel)
- }
- turn([[-5.2,0],[-5.2,3.8],[-4.8,4.4],[4.8,4.4],[5.2,3.8],[5.2,0]],darkSteel,true)
- turn([[-5.55,0],[-5.55,2.45],[-5.1,3],[5.1,3],[5.55,2.45],[5.55,0]],rim,true)
- prism([[-1.8,-.4],[1.8,-.4],[1.8,.4],[-1.8,.4]],-5.6,5.6,navy)
- const views=[...panel.querySelectorAll('canvas')].map((canvas,i)=>{
-  const centre=[-9,0,0]
-  const eye=add(centre,[[0,0,310],[4,173,227],[141,-124,221]][i])
-  const forward=unit(sub(centre,eye)),right=unit(cross(forward,[0,1,0])),up=cross(right,forward)
-  return {canvas,ctx:canvas.getContext('2d'),eye,forward,right,up,index:i}
- })
- const light=unit([-.32,.76,.57])
- const keyLight=unit([-.16,.51,.85])
- const ribbon=unit([.28,-.56,.78])
- // Render opaque triangles with an inverse-depth buffer. This also gives the
- // projected silhouette in each optical view, independent of face order.
- function draw(view,world,basis,origin,dark){
-  const {canvas,ctx,eye,forward,right,up,index}=view
-  const box=canvas.getBoundingClientRect()
-  if(!box.width||!box.height)return
-  const scale=Math.min(2,Math.max(1.5,devicePixelRatio||1))
-  const w=Math.round(box.width*scale),h=Math.round(box.height*scale)
-  if(w!==canvas.width||h!==canvas.height){
-   canvas.width=w;canvas.height=h
-   view.frame=ctx.createImageData(w,h)
-   view.depth=new Float32Array(w*h)
-  }
-  const focal=(index===0?2.16:1.87)*w
-  function project(p){
-   const d=sub(p,eye),z=1/dot(d,forward)
-   return [w*.5+focal*dot(d,right)*z,h*.52-focal*dot(d,up)*z,z]
-  }
-  const pts=world.map(project),zbuf=view.depth
-  zbuf.fill(0)
-  const buf=view.frame.data
-  buf.fill(0)
-  for(const {a,b,c,n,m} of mesh){
-   const [x0,y0,z0]=pts[a],[x1,y1,z1]=pts[b],[x2,y2,z2]=pts[c]
-   const ax=x1-x0,ay=y1-y0,bx=x2-x0,by=y2-y0,det=ax*by-bx*ay
-   if(Math.abs(det)<.0001)continue
-   const l=Math.max(0,Math.floor(Math.min(x0,x1,x2))),r=Math.min(w-1,Math.ceil(Math.max(x0,x1,x2)))
-   const t=Math.max(0,Math.floor(Math.min(y0,y1,y2))),bott=Math.min(h-1,Math.ceil(Math.max(y0,y1,y2)))
-   if(l>r||t>bott)continue
-   const N=[0,1,2].map(k=>basis[0][k]*n[0]+basis[1][k]*n[1]+basis[2][k]*n[2])
-   const normal=[dot(N,right),dot(N,up),-dot(N,forward)]
-   if(normal[2]<0)for(let j=0;j<3;j++)normal[j]*=-1
-   const diffuse=.44+.46*Math.max(0,dot(normal,light))+.14*Math.max(0,normal[2])
-   const shine=110*Math.pow(Math.max(0,dot(normal,keyLight)),18)+85*Math.pow(Math.max(0,dot(normal,ribbon)),21)
-   const rgb=m.map(v=>v*diffuse+shine+(dark?8:0))
-   for(let y=t;y<=bott;y++){
-    let u=((l+.5-x0)*by-(y+.5-y0)*bx)/det
-    let v=((y+.5-y0)*ax-(l+.5-x0)*ay)/det
-    for(let x=l,k=y*w+l;x<=r;x++,k++,u+=by/det,v-=ay/det){
-     if(u<0||v<0||u+v>1)continue
-     const z=z0+(z1-z0)*u+(z2-z0)*v
-     if(z<=zbuf[k])continue
-     zbuf[k]=z
-     const p=4*k
-     buf[p]=rgb[0];buf[p+1]=rgb[1];buf[p+2]=rgb[2];buf[p+3]=255
-    }
-   }
-  }
-  ctx.putImageData(view.frame,0,0)
-  ctx.globalCompositeOperation='destination-over'
-  ctx.fillStyle=dark?'#acbed135':'#37517840'
-  const step=w/(index?14:24)
-  for(let i=step;i<w;i+=step)for(let j=step;j<h;j+=step)ctx.fillRect(i,j,scale,scale)
-  ctx.globalCompositeOperation='source-over'
-  if(index&&overlay.checked){
-   ctx.fillStyle=dark?'#82d8f0':'#1155ae'
-   const size=scale*1.2
-   for(let k=0;k<zbuf.length;k++)if(zbuf[k]&&(!zbuf[k-1]||!zbuf[k+1]||!zbuf[k-w]||!zbuf[k+w]))ctx.fillRect(k%w-size/2,Math.floor(k/w)-size/2,size,size)
-  }
-  const [ox,oy]=project(origin)
-  if(axes.checked){
-   const colors=dark?['#ff9460','#77dcba','#9ebfff']:['#be4415','#007657','#153e9e']
-   const length=index?17:21
-   for(let i=2;i>=0;i--){
-    const [x,y]=project(add(origin,basis[i],length))
-    if(Math.hypot(x-ox,y-oy)<3)continue
-    const angle=Math.atan2(y-oy,x-ox)
-    ctx.save();ctx.translate(x,y);ctx.rotate(angle)
-    ctx.beginPath();ctx.moveTo(-Math.hypot(x-ox,y-oy),0);ctx.lineTo(0,0)
-    ctx.lineWidth=scale*(index?1.2:1.8);ctx.strokeStyle=colors[i];ctx.stroke()
-    ctx.fillStyle=colors[i];ctx.beginPath();ctx.moveTo(scale*2,0);ctx.lineTo(-scale*5,-scale*3);ctx.lineTo(-scale*5,scale*3);ctx.closePath();ctx.fill()
-    ctx.restore()
-    if(!index){
-     ctx.font='600 '+(scale*13)+'px Arial';ctx.textAlign='center';ctx.textBaseline='middle'
-     const tx=x+scale*12*Math.cos(angle),ty=y+scale*12*Math.sin(angle)
-     ctx.strokeStyle=dark?'#14171c':'#f8f7f2';ctx.lineWidth=scale*2.6;ctx.strokeText('XYZ'[i],tx,ty)
-     ctx.fillStyle=colors[i];ctx.fillText('XYZ'[i],tx,ty)
-    }
-   }
-   ctx.fillStyle=dark?'#14171c':'white';ctx.beginPath();ctx.arc(ox,oy,scale*(index?2:3.4),0,2*Math.PI);ctx.fill()
+ return [hit.x+.5+refine(1),hit.y+.5+refine(W)]
+}
+function detect(pixels,view){
+ const bank=templates[view]
+ const pivot=search(pixels,bank.slice(0,7),4,[W/2,H/2],76)
+ return landmarks.map((_,i)=>i===4?pivot:search(pixels,bank,i,pivot,i<2?24:12))
+}
+function project(pose,view,point){
+ const [tx,ty,tz,a,b,c]=pose
+ const ca=Math.cos(a),cb=Math.cos(b),cc=Math.cos(c),sa=Math.sin(a),sb=Math.sin(b),sc=Math.sin(c)
+ const [x,y,z]=point
+ const y1=ca*y-sa*z,z1=sa*y+ca*z,x1=cb*x+sb*z1
+ const {R,eye,f}=cameras[view]
+ const u=cc*x1-sc*y1+tx-eye[0],v=sc*x1+cc*y1+ty-eye[1],w=cb*z1-sb*x+tz-eye[2]
+ const dot=r=>r[0]*u+r[1]*v+r[2]*w
+ const k=-f/dot(R[2])
+ return [W*.5+k*dot(R[0]),H*.5-k*dot(R[1])]
+}
+function solveSystem(a){
+ for(let j=0;j<6;j++){
+  let pivot=j
+  for(let i=j+1;i<6;i++)if(Math.abs(a[i][j])>Math.abs(a[pivot][j]))pivot=i
+  const tmp=a[pivot];a[pivot]=a[j];a[j]=tmp
+  const diag=a[j][j]
+  for(let k=j;k<7;k++)a[j][k]/=diag
+  for(let i=0;i<6;i++)if(i!==j){
+   const d=a[i][j]
+   for(let k=j;k<7;k++)a[i][k]-=d*a[j][k]
   }
  }
- let frame=0
- function render(){
-  frame=0
-  fields.forEach(el=>{
-   const v=el.value+el.dataset.unit
-   el.nextElementSibling.value=v;el.setAttribute('aria-valuetext',v)
+ return a.map(row=>row[6])
+}
+// Fit a single rigid transform by minimizing reprojection error in both views.
+function estimate(views){
+ const pose=[0,0,0,0,0,0]
+ const projections=p=>cameras.map((_,v)=>landmarks.map(pt=>project(p,v,pt)))
+ const target=views.flat(2)
+ for(let n=0;n<12;n++){
+  const predicted=projections(pose).flat(2)
+  const diff=target.map((v,i)=>v-predicted[i])
+  const J=pose.map((_,j)=>{
+   const shifted=pose.slice();shifted[j]+=.00001
+   return projections(shifted).flat(2).map((v,k)=>(v-predicted[k])*1e5)
   })
-  const [x,y,z,roll,pitch,yaw]=fields.map(el=>el.valueAsNumber)
-  const origin=[x,y,z],basis=orientation(roll,pitch,yaw)
-  const world=points.map(([u,v,w])=>add(add(add(origin,basis[0],u),basis[1],v),basis[2],w))
-  const dark=document.documentElement.dataset.theme==='dark'
-  for(const view of views)draw(view,world,basis,origin,dark)
+  const normal=J.map((axis,i)=>[...J,diff].map((column,j)=>axis.reduce((a,v,k)=>a+v*column[k],i===j ? .0001 : 0)))
+  const update=solveSystem(normal)
+  for(let i=0;i<6;i++)pose[i]+=update[i]
+  if(Math.hypot(...update)<1e-7)break
  }
- function schedule(){if(!frame)frame=requestAnimationFrame(render)}
- const model=views[0].canvas
- let drag
- model.onpointerdown=e=>{
-  if(e.button!==0||!e.isPrimary)return
-  drag=[e.clientX,e.clientY,fields[4].valueAsNumber,fields[5].valueAsNumber]
-  model.setPointerCapture(e.pointerId)
+ const projected=projections(pose)
+ const rms=Math.sqrt(projected.flat(2).reduce((s,v,i)=>s+(v-target[i])**2,0)/(views.length*landmarks.length))
+ return {pose,projected,rms}
+}
+
+// A geometric consistency pass narrows the search for ambiguous local features.
+// Results are still image matches, not points projected from the fitted pose.
+function locate(pixels){
+ const matches=pixels.map(detect)
+ const {projected}=estimate(matches)
+ return matches.map((points,c)=>points.map((p,i)=>{
+  const [x,y]=projected[c][i]
+  return Math.hypot(p[0]-x,p[1]-y)>2.8
+    ?search(pixels[c],templates[c],i,[x,y],6,true):p
+ }))
+}
+const panel=document.querySelector('#pose')
+const element=sel=>panel.querySelector(sel)
+const all=sel=>Array.from(panel.querySelectorAll(sel))
+const en=document.documentElement.lang==='en',t=(zh,english)=>en?english:zh
+const stages=all('.pose-stages button'),screens=all('.optical canvas')
+const play=element('#track-play'),timeline=element('#pose-frame'),fault=element('#perturb')
+const note=element('.pose-message'),readout=element('.pose-readout'),picker=element('.point-picker')
+const names=t(['上钳尖','下钳尖','上钳口开孔','下钳口开孔','钳口转轴','腕部转轴'],['Upper jaw tip','Lower jaw tip','Upper jaw window','Lower jaw window','Jaw pivot','Wrist pivot'])
+const marks=all('.estimate b'),rmsText=element('#pose-error')
+const memory=new Map()
+const sample=document.createElement('canvas')
+sample.width=W;sample.height=H
+const sampler=sample.getContext('2d',{willReadFrequently:true})
+let current,frame=0,step=2,selected=0,hover=-1,playing=false,changed=false
+let loading,stamp=0,drag=null,clock,viewPoints,solution
+const limit=(n,a,b)=>Math.min(Math.max(n,a),b)
+const pad=value=>String(value).padStart(2,'0')
+async function decode(data){
+ const image=new Image()
+ image.src='data:image/webp;base64,'+data.replaceAll('-','+').replaceAll('_','/')
+ await image.decode()
+ if(image.naturalWidth!==W||image.naturalHeight!==H)throw Error('Unexpected image size')
+ sampler.drawImage(image,0,0)
+ const rgba=sampler.getImageData(0,0,W,H).data,gray=new Uint8Array(W*H)
+ for(let i=0,j=0;i<gray.length;i++,j+=4)gray[i]=Math.round(.299*rgba[j]+.587*rgba[j+1]+.114*rgba[j+2])
+ return {image,gray}
+}
+// Load the remaining stereo pairs only on first playback or scrubbing.
+function sequence(){
+ if(!loading)loading=new Promise((ok,fail)=>{
+  const script=document.createElement('script')
+  script.src=panel.dataset.sequence
+  script.onload=()=>ok(stereoMotion)
+  script.onerror=()=>{loading=null;fail(Error('Sequence not available'))}
+  document.head.append(script)
+ })
+ return loading
+}
+async function measure(n){
+ if(memory.has(n))return memory.get(n)
+ const pair=n?(await sequence())[n-1]:stereoCalibration.pair
+ const views=await Promise.all(pair.map(decode))
+ const measured=locate(views.map(item=>item.gray))
+ const result={images:views.map(item=>item.image),measured,fit:estimate(measured)}
+ memory.set(n,result)
+ if(memory.size>8)memory.delete(memory.keys().next().value)
+ return result
+}
+function line(ctx,from,to,color,width=3){
+ ctx.strokeStyle=color;ctx.lineWidth=width
+ ctx.beginPath();ctx.moveTo(...from);ctx.lineTo(...to);ctx.stroke()
+}
+function ring(ctx,p,r,color,width,fill){
+ ctx.beginPath();ctx.arc(p[0],p[1],r,0,2*Math.PI)
+ if(fill){ctx.fillStyle=fill;ctx.fill()}
+ ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
+}
+function label(ctx,str,x,y,color){
+ ctx.textBaseline='middle';ctx.textAlign='center';ctx.font='600 26px -apple-system,Arial,sans-serif'
+ ctx.lineWidth=5;ctx.strokeStyle='#0c2539';ctx.strokeText(str,x,y)
+ ctx.fillStyle=color;ctx.fillText(str,x,y)
+}
+function axes(ctx,cam){
+ const origin=project(solution.pose,cam,[0,0,0])
+ const colors=['#ff8966','#72ffb4','#85c9ff']
+ // Local tool triad, projected through the same camera as the landmarks.
+ for(let i=2;i>=0;i--){
+  const axis=[0,0,0];axis[i]=8.6
+  const end=project(solution.pose,cam,axis)
+  const a=Math.atan2(end[1]-origin[1],end[0]-origin[0])
+  const x=Math.cos(a),y=Math.sin(a)
+  const at=(u,v)=>[end[0]+x*u-y*v,end[1]+y*u+x*v]
+  const hue=colors[i]
+  for(const [color,width] of [['#051927db',9],[hue,4.6]]){
+   line(ctx,origin,end,color,width)
+   line(ctx,end,at(-13,6),color,width);line(ctx,end,at(-13,-6),color,width)
+  }
+  label(ctx,'XYZ'[i],...at(21,0),hue)
  }
- model.onpointermove=e=>{
-  if(!drag||!model.hasPointerCapture(e.pointerId))return
-  fields[4].value=drag[2]+(e.clientX-drag[0])*.28
-  fields[5].value=drag[3]-(e.clientY-drag[1])*.3
-  schedule()
+ ring(ctx,origin,5,'#0d2938',3,'white')
+}
+function paint(){
+ if(!current)return
+ for(const [c,canvas] of screens.entries()){
+  const ctx=canvas.getContext('2d')
+  ctx.drawImage(current.images[c],0,0)
+  ctx.lineCap='round'
+  if(!step)continue
+  const active=hover>=0?hover:step===1?selected:-1
+  if(step===2)axes(ctx,c)
+  viewPoints[c].forEach((p,i)=>{
+   const base=current.measured[c][i]
+   const moved=Math.hypot(base[0]-p[0],base[1]-p[1])>.01
+   const yellow=moved?'#ff8269':'#ffda54'
+   if(changed&&step===2){
+    const projected=solution.projected[c][i]
+    line(ctx,projected,p,'#fff',2.5)
+    ring(ctx,projected,11,'#0c2130',6);ring(ctx,projected,11,'#bafaff',3.5)
+   }
+   if(i===active){
+    ring(ctx,p,19,'#091b26aa',6)
+    ring(ctx,p,19,'white',3)
+   }
+   ring(ctx,p,8,'#0a1b24',4,yellow)
+  })
+  if(active>=0){
+   const p=viewPoints[c][active],x=active<4?W-160:163,y=active<2?125:385
+   const offset=active<4?-1:1
+   const anchor=[x+offset*68,y+17]
+   const angle=Math.atan2(anchor[1]-p[1],anchor[0]-p[0])
+   const start=[p[0]+21*Math.cos(angle),p[1]+21*Math.sin(angle)]
+   line(ctx,start,anchor,'#172837bf',4);line(ctx,start,anchor,'#fff',2)
+   label(ctx,names[active],x,y,'white')
+   if(step===1){
+    ctx.textAlign='left';ctx.font='25px ui-monospace,monospace';ctx.fillStyle='#ffdf76'
+    ctx.fillText('('+p.map(Math.round).join(', ')+') px',22,H-32)
+   }
+  }
  }
- model.onlostpointercapture=()=>{drag=null}
- panel.addEventListener('input',schedule)
- panel.querySelector('#pose-reset').onclick=()=>{
-  fields.forEach(el=>el.value=el.defaultValue);axes.checked=overlay.checked=true;schedule()
+}
+function display(){
+ const active=!!current
+ const explained=changed&&step===2
+ panel.toggleAttribute('data-changed',explained)
+ readout.hidden=step!==2
+ picker.hidden=step!==1
+ stages.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===step)))
+ if(!active)return
+ const p=solution.pose
+ marks.forEach((el,i)=>{
+  const v=p[i]/(i<3?1:radians)
+  el.textContent=(Math.abs(v)<.05?0:v).toFixed(1).replace('-','−')
+ })
+ rmsText.textContent=(explained?current.fit.rms.toFixed(1)+' → ':'')+solution.rms.toFixed(1)
+ fault.disabled=false
+ fault.textContent=explained?t('恢复识别结果','Restore detections'):t('模拟钳尖误检','Misplace a tip')
+ const text=[
+  t('两台相机同时拍摄同一把器械。选择「识别关键点」，看算法在图像里找到了什么。','Both cameras see the same instrument at the same instant. Select Keypoints to reveal the image detections.'),
+  t('点选一个黄点。两幅图像中同一部位的像素坐标不同，利用这种差异可以求出深度。','Pick a yellow point. The same landmark appears at different pixel coordinates in each camera. This difference helps recover depth.'),
+  explained?t('红点是改动后的检测位置，空心圈是估计位姿投回图像的位置。两者相距越远，重投影误差越大。','Red marks the edited detection. Rings show where the estimated pose projects each point. Larger offsets increase the reprojection error.'):
+   t('黄点是图像中识别出的特征。用两幅图中的六对点，就能估计器械末端的三维位置和朝向。试着拖动一个黄点。','Six pairs of detected landmarks (yellow) determine the position and orientation of the jaw pivot. Drag a point to see how the estimate changes.')
+ ][step]
+ if(note.textContent!==text)note.textContent=text
+ picker.querySelector('span').textContent=pad(selected+1)+' / 06　'+names[selected]
+ paint()
+}
+function restore(){
+ if(!current)return
+ viewPoints=current.measured.map(points=>points.map(p=>p.slice()))
+ solution=current.fit;changed=false
+}
+function playback(next){
+ playing=next;clearTimeout(clock)
+ play.innerHTML='<span aria-hidden="true">'+(next?'Ⅱ':'▶')+'</span> '+(next?t('暂停','Pause'):t('播放追踪','Play tracking'))
+}
+async function show(n){
+ const id=++stamp,start=performance.now()
+ if(n&&!loading)note.textContent=t('正在载入双视角序列…','Loading the synchronized image sequence…')
+ try{
+  const result=await measure(n)
+  if(id!==stamp)return
+  frame=n;current=result;hover=-1
+  timeline.value=n+1;timeline.disabled=false;play.disabled=false
+  element('.frame-count').textContent=pad(n+1)+' / '+stereoCalibration.length
+  restore();display()
+  if(playing){
+   if(n===stereoCalibration.length-1)playback(false)
+   else clock=setTimeout(()=>show(n+1),Math.max(0,125-(performance.now()-start)))
+  }
+ }catch(error){
+  if(id!==stamp)return
+  playback(false);timeline.value=frame+1
+  note.textContent=t('图像暂时无法读取，请重新加载。','Could not read the image. Please reload the page.')
+  console.error(error)
  }
- new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})
- new ResizeObserver(schedule).observe(panel.querySelector('.views'))
- render()
+}
+function pause(){
+ playback(false);stamp++;timeline.value=frame+1
+}
+play.onclick=()=>{
+ if(playing){pause();display();return}
+ playback(true)
+ show((frame+1)%stereoCalibration.length)
+}
+timeline.oninput=()=>{playback(false);show(timeline.valueAsNumber-1)}
+stages.forEach((b,i)=>b.onclick=()=>{
+ if(step===i)return
+ step=i;hover=-1;restore();display()
+})
+all('.point-picker button').forEach(b=>b.onclick=()=>{
+ selected=(selected+Number(b.dataset.shift)+landmarks.length)%landmarks.length;hover=-1;display()
+})
+function edit(c,i,p){
+ viewPoints[c][i]=p
+ changed=true;solution=estimate(viewPoints)
+ display()
+}
+fault.onclick=()=>{
+ pause();hover=-1
+ if(changed){restore();display();return}
+ const [x,y]=viewPoints[1][0]
+ edit(1,0,[x-30,y-79])
+}
+for(const [c,canvas] of screens.entries()){
+ function point(e){
+  const rect=canvas.getBoundingClientRect()
+  return [(e.clientX-rect.left)*W/rect.width,(e.clientY-rect.top)*H/rect.height]
+ }
+ function nearest(e){
+  if(!current||!step)return -1
+  const [x,y]=point(e)
+  let best=-1,distance=(e.pointerType==='touch'?24:15)*W/canvas.clientWidth
+  viewPoints[c].forEach(([u,v],i)=>{
+   const d=Math.hypot(x-u,y-v)
+   if(d<distance){best=i;distance=d}
+  })
+  return best
+ }
+ canvas.onpointerdown=e=>{
+  const i=nearest(e)
+  if(i<0||!e.isPrimary||e.button!==0)return
+  pause();selected=i;hover=i
+  if(step===2){
+   canvas.classList.add("dragging")
+   const [x,y]=point(e),[u,v]=viewPoints[c][i]
+   drag={i,id:e.pointerId,dx:u-x,dy:v-y}
+   canvas.setPointerCapture(e.pointerId)
+  }
+  display()
+ }
+ canvas.onpointermove=e=>{
+  if(drag&&e.pointerId===drag.id&&canvas.hasPointerCapture(e.pointerId)){
+   const [x,y]=point(e)
+   const [a,b]=current.measured[c][drag.i]
+   const dx=x+drag.dx-a,dy=y+drag.dy-b,scale=Math.min(1,96/Math.max(1,Math.hypot(dx,dy)))
+   edit(c,drag.i,[limit(a+scale*dx,18,W-18),limit(b+scale*dy,18,H-18)])
+  }else if(!drag&&e.pointerType!=='touch'){
+   const i=nearest(e)
+   canvas.style.cursor=i<0?'auto':step===1?'pointer':'grab'
+   if(i!==hover){hover=i;paint()}
+  }
+ }
+ // Let a vertical swipe elsewhere in the image scroll the page normally.
+ canvas.addEventListener('touchstart',e=>{
+  if(step===2&&e.touches.length===1&&nearest(e.touches[0])>=0)e.preventDefault()
+ },{passive:false})
+ canvas.onlostpointercapture=()=>{canvas.classList.remove("dragging");drag=null;hover=-1;paint()}
+ canvas.onpointerleave=()=>{if(!drag){hover=-1;paint()}}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){pause();display()}})
+show(0)
 })()

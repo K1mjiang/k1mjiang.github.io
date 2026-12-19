@@ -637,45 +637,84 @@ body>header nav a[aria-current=location]:hover{text-decoration:none}
  #film-dialog .film-chapters{padding:0}
 }
 
-/* Synthetic two-camera projection plate */
-.pose{margin:28px 0 32px;border-top:1px solid var(--line)}
-.pose-header,.pose-options,.pose-options label{display:flex;align-items:center}
-.pose-header{justify-content:space-between;gap:12px;padding:8px 0}
-.essay .pose-header h3{font-weight:500;font-size:21px;margin:0;line-height:1.28}
-.pose-header button{color:var(--blue);font-size:14px;white-space:nowrap;min-height:40px}
-.views{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:5px}
-.views>div{position:relative;min-width:0;overflow:hidden;background:color-mix(in srgb,var(--sheet),var(--blue) 4%)}
-.views .world{grid-row:1/3;aspect-ratio:1.64}
-.views canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
-.views .world canvas{touch-action:none;cursor:grab}
-.world canvas:active{cursor:grabbing}
-.views span{position:absolute;left:11px;top:8px;pointer-events:none;font:12px/1.4 ui-monospace,monospace;color:var(--copy)}
-.pose-options{font-size:13px;color:var(--muted);gap:16px;padding:4px 0;flex-wrap:wrap}
-.pose-options>span{margin-right:auto}
-.pose-options label{gap:5px;cursor:pointer;min-height:36px;white-space:nowrap;color:var(--ink)}
-.pose-options input{margin:0;accent-color:var(--blue);width:15px;height:15px}
-.pose-controls{display:grid;grid-template-columns:1fr 1fr;gap:34px;padding:9px 0;border-block:1px solid var(--line)}
-.pose-controls label{display:grid;grid-template-columns:42px minmax(0,1fr) 65px;align-items:center;font:14px/1.4 ui-monospace,monospace;gap:10px}
-.pose-controls input[type=range]{height:36px;width:100%;min-width:0}
-.pose-controls input::-webkit-slider-thumb{background:var(--blue);width:12px;height:12px;margin-top:-5.5px}
-.pose-controls input::-moz-range-thumb{background:var(--blue);width:12px;height:12px}
-.pose-controls output{width:auto;text-align:right;white-space:nowrap;color:var(--blue)}
-.pose figcaption{align-items:baseline;justify-content:start;line-height:1.65}
+/* Multi-view landmark detection and pose estimation */
+.pose{margin:32px 0 35px;border-top:1px solid var(--ink);font-size:15px;line-height:1.55}
+.pose [hidden]{display:none!important}
+.pose-title,.pose-timeline,.pose-stages,.residual,.point-picker,.estimate>div{display:flex;align-items:center}
+.pose-title,.residual{justify-content:space-between}
+.pose-title{gap:16px;padding:19px 0 12px}
+.essay .pose-title h3{margin:0;font-size:24px;line-height:1.25;font-weight:500}
+.pose-title>span{font:italic 15px var(--serif);white-space:nowrap;color:var(--muted)}
+.pose-stages{gap:30px;margin-bottom:9px;border-bottom:1px solid var(--line)}
+.pose-stages button{color:var(--muted);position:relative;min-height:42px;white-space:nowrap}
+.pose-stages i{font:italic 17px var(--serif);margin-right:4px}
+.pose-stages button[aria-pressed=true]{color:var(--blue)}
+.pose-stages button[aria-pressed=true]:after{content:"";position:absolute;inset:auto 0 -1px;height:2px;background:var(--blue)}
+.stereo{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.optical{position:relative;background:#1b3641;min-width:0;aspect-ratio:5/3}
+.optical>span{position:absolute;right:12px;top:8px;color:#eef6f7;font:12px/1.6 ui-monospace,monospace;pointer-events:none}
+.optical canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+.optical canvas.dragging{cursor:grabbing}
+.pose-timeline{gap:16px;border-bottom:1px solid var(--line);padding:2px 0;font-size:14px}
+.pose-timeline button,.residual button,.point-picker button,.pose-method summary{color:var(--blue);min-height:42px;white-space:nowrap}
+.pose-timeline button span{display:inline-block;width:13px;font-size:12px}
+.pose-timeline button{min-width:6em;text-align:left}
+.pose-timeline button:disabled,.residual button:disabled{opacity:.5;cursor:wait}
+.pose-timeline input[type=range]{min-width:0;flex:1;height:41px;margin:0;cursor:pointer}
+.pose-timeline input::-webkit-slider-thumb{background:var(--blue);width:12px;height:12px;margin-top:-5.5px}
+.pose-timeline input::-moz-range-thumb{background:var(--blue)}
+.frame-count,.residual b,.estimate b{font:normal 14px/1.45 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.frame-count{white-space:nowrap;font-size:12px;color:var(--muted)}
+.pose-message{padding:12px 0 10px;font-size:15px;line-height:1.6;text-wrap:pretty}
+.estimate{display:grid;grid-template-columns:repeat(6,1fr);padding:8px 0 12px}
+.estimate>div{flex-wrap:wrap;column-gap:4px;border-left:1px solid var(--line);padding-left:16px}
+.estimate>div:first-child{border:none;padding-left:0}
+.estimate span{flex:0 0 100%;color:var(--muted);font-size:13px}
+.estimate b{font-size:18px;color:var(--blue)}
+.estimate small{color:var(--muted)}
+.residual,.point-picker{border-block:1px solid var(--line);font-size:14px;gap:10px}
+.residual b{color:var(--blue);font-weight:600}
+.pose[data-changed] .residual b{color:var(--orange)}
+.point-picker{justify-content:center}
+.point-picker span{min-width:170px;text-align:center}
+.point-picker button{font-size:21px;min-width:42px}
+.pose figcaption{margin:12px 0 0;align-items:baseline;justify-content:start;line-height:1.6}
 .pose figcaption i{white-space:nowrap}
+.pose-method{margin-top:5px;font-size:14px}
+.pose-method summary{min-height:36px;line-height:36px}
+.essay .pose-method p{font-size:14px;line-height:1.65;margin:7px 0}
+@media(max-width:780px){
+ .estimate{grid-template-columns:repeat(3,1fr);row-gap:10px}
+ .estimate>div:nth-child(4){padding-left:0;border:0}
+ .pose-stages{justify-content:space-between;gap:6px}
+}
 @media(max-width:650px){
- .essay .pose-header h3{font-size:19px}
- .views{grid-template-columns:1fr 1fr;grid-template-rows:auto auto;gap:4px}
- .views .world{grid-row:1;grid-column:span 2}
- .views .camera{aspect-ratio:1.5}
- .views span{font-size:10px;left:7px;top:5px}
- .pose-options{font-size:12px;gap:1px 16px;padding-block:6px 0}
- .pose-options>span{flex-basis:100%;line-height:1.55}
- .pose-controls{grid-template-columns:1fr;gap:0;padding:2px 0}
- .pose-controls>div+div{border-top:1px dotted var(--line)}
- .pose-controls input[type=range]{height:38px}
- .pose-controls label{font-size:13px}
- .pose-header button{min-width:52px}
- .pose figcaption{padding-top:9px}
+ .stereo{grid-template-columns:1fr;gap:4px}
+ .pose{margin:23px 0 24px}
+ .pose-title{padding:14px 0 5px;gap:9px}
+ .essay .pose-title h3{font-size:20px}
+ .pose-title>span{font-size:13px}
+ .pose-stages button{font-size:13px}
+ .pose-stages i{font-size:14px;margin-right:1px}
+ .pose-timeline{gap:10px}
+ .optical>span{right:9px;top:6px;font-size:11px}
+ .pose-message{font-size:14px;padding:9px 0}
+ .estimate b{font-size:16px}
+ .estimate>div{padding-left:12px}
+ .residual{font-size:13px;gap:5px;flex-wrap:wrap}
+ .residual>span{padding:7px 0}
+ .estimate{row-gap:7px;padding-top:2px}
+ .pose-timeline input::-webkit-slider-thumb{width:15px;height:15px;margin-top:-7px}
+}
+@media(max-width:360px){
+ .pose-stages i{display:none}
+ .pose-stages button{font-size:13px}
+ .pose-title{align-items:baseline}
+ .pose-title>span{white-space:normal}
+ .residual{font-size:12px}
+ .estimate>div{column-gap:1px}
+ .estimate b{font-size:15px}
+ .estimate small{font-size:11px}
 }
 
 #history .employer{display:block}
