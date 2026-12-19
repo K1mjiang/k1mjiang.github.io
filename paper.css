@@ -399,5 +399,116 @@ html[data-theme="dark"] #history .org-sharpa img,html[data-theme="dark"] #histor
  #study-d01 .study-choices button{font-size:clamp(10px,3.1vw,12px)}
 }
 
+/* First-screen links and selected project films */
+.lead .quick{margin-top:18px;gap:5px clamp(14px,2vw,25px);font-size:15px}
+.lead .hint{margin-top:20px}
+.lead .jump{margin-top:14px}
+.drawing a{color:var(--blue)}
+#work.catalog h2{padding-right:20px;line-height:1.2;text-wrap:balance}
+#work.catalog h2 i{display:inline-block;margin:4px 0 0 8px;white-space:nowrap}
+.clip-date{white-space:nowrap}
+.clip-date:before{content:" · "}
+@media(max-width:600px),(min-width:761px) and (max-width:970px){
+ .clip-date{display:block}
+ .clip-date:before{content:none}
+}
+@media(max-width:350px){
+ .opening #bend{width:60px}
+ .opening figcaption{gap:4px}
+ #films button .arrow{display:none}
+}
+#films .thumb img,#films .thumb .preview{object-position:center}
+.poster .preview{opacity:0;pointer-events:none;position:absolute;inset:0;height:100%;width:100%;max-height:none;object-fit:cover}
+.poster .preview.ready{opacity:1}
+.poster span{z-index:1}
+.movie .poster img{object-fit:cover}
+.film-story{color:var(--blue);font-size:14px}
+.film-chapters:not([hidden]){display:flex;justify-content:center;gap:clamp(12px,4vw,38px);padding:10px 0 6px;font-size:14px}
+.film-chapters button[aria-pressed=true]{color:var(--blue);border-bottom:1px solid}
+#film-dialog .close{white-space:nowrap}
+#film-dialog header{gap:14px;line-height:1.35}
+#film-dialog video{max-height:60dvh}
+#film-dialog{max-height:94dvh}
+#film-dialog .film-info>div:first-child{min-width:0}
+.essay .standalone{display:block;max-width:540px;margin:30px auto}
+.essay .standalone .poster img{aspect-ratio:626/468}
+@media(max-width:760px){
+ #work.catalog h2 i{display:inline;margin-left:6px}
+ #films button{line-height:1.35;gap:10px}
+ #films small{line-height:1.42}
+ #films .arrow{font-size:14px}
+ #films button>span:nth-child(2){min-width:0;overflow-wrap:anywhere}
+ .lead .quick{font-size:14px;margin-top:13px}
+ .lead .hint{margin-top:12px}
+ html[lang=en] body>header nav{gap:4px;font-size:clamp(11px,3.32vw,14px)}
+}
+@media(min-width:761px) and (max-width:990px){
+ html[lang=en] body>header nav{gap:clamp(10px,1.6vw,16px);font-size:13px}
+}
+/* Open source. The two experiments sit below the original published figures. */
+.timeline{display:flex;align-items:center;margin:22px 0 18px;gap:30px;position:relative}
+.timeline a{display:flex;gap:12px;align-items:baseline;font-size:14px}
+.timeline time{font:14px var(--serif);color:var(--muted);font-variant-numeric:tabular-nums}
+.timeline a:before{content:"";width:7px;height:7px;display:inline-block;background:var(--nv-green);transform:rotate(45deg)}
+.pr-demo{margin-top:20px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;min-width:0;align-self:stretch;display:flex;flex-direction:column}
+.pr-demo button{border-bottom:1px solid var(--nv-green);color:var(--ink);min-height:32px}
+.pr-demo button:hover,.pr-demo summary:hover{color:var(--ink);text-decoration:none;background:color-mix(in srgb,var(--nv-green) 11%,transparent)}
+.sim-range,.flow-switch{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;min-height:34px}
+.sim-range label{font-size:13px;color:var(--muted)}
+.sim-range input{border:1px solid var(--line);background:transparent;color:var(--ink);width:54px;padding:5px 0 5px 6px;font:15px var(--serif);border-radius:0}
+.sim-range button{margin-left:auto}
+.histogram,.flow{height:70px;display:flex;align-items:end;margin:12px 0 6px;gap:5px}
+.histogram span{flex:1;text-align:center;line-height:1.6;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.histogram i{display:block;background:var(--nv-green);max-width:34px;margin:0 auto 3px}
+.flow-switch button{padding:0 10px;color:var(--muted);border-color:transparent}
+.flow-switch button[aria-pressed=true]{border-color:var(--nv-green);color:var(--ink);box-shadow:0 1px var(--nv-green)}
+.flow{align-items:center;justify-content:space-between;gap:0}
+.flow span{font:15px ui-monospace,monospace;display:flex;align-items:center;gap:10px}
+.flow span+span{flex:1;margin-left:10px}
+.flow span+span:before{content:"";flex:1;background:var(--muted);height:9px;clip-path:polygon(0 45%,calc(100% - 7px) 45%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 55%,0 55%)}
+.flow.local span+span:before{background:var(--nv-green)}
+.pr-demo output{width:auto;min-width:0;font-size:13px;line-height:1.6;color:var(--muted);padding-bottom:12px}
+.pr-demo details{border-top:1px solid var(--line);padding-top:10px;margin-top:auto}
+.pr-demo summary{gap:10px;font-size:14px}
+.pr-demo summary code{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.pr-demo details p{font-size:13px;line-height:1.6;margin:12px 0}
+.pr-demo pre{margin:8px 0 0;font-size:clamp(11px,1.32vw,14px);line-height:1.7;overflow:auto}
+.pr-demo pre span{color:var(--muted)}
+.pr-demo ins{text-decoration:none;border-left:3px solid var(--nv-green);display:block;padding-left:4px}
+@supports (grid-template-rows:subgrid){.pr{grid-row:span 6}}
+@media(max-width:760px){
+ .timeline{display:grid;gap:6px;margin-top:12px}
+ .timeline a{font-size:13px;gap:8px}
+ .sim-range{gap:6px 8px}
+ .sim-range input{width:44px}
+ .pr-demo{font-size:13px}
+ .histogram{gap:2px}
+}
+.school{display:grid;grid-template-columns:34% 1fr;gap:2%;padding:21px 0;border-bottom:1px solid var(--line)}
+.school h3{font:normal clamp(21px,2.1vw,27px)/1.27 var(--serif);letter-spacing:-.02em;text-wrap:balance}
+.school time{font-size:16px;color:var(--muted)}
+.school p{color:var(--copy);line-height:1.55;margin-top:6px}
+.school p.honor{font-size:14px;color:var(--muted)}
+.school p.honor:before{content:"✧";color:var(--blue);margin-right:7px}
+#education h2{padding-bottom:5px}
+#education article:last-child{border:0}
+kbd{font:13px ui-monospace,monospace;border:1px solid var(--line);padding:1px 5px;white-space:nowrap}
+.key-help{color:var(--muted);font-size:13px}
+#keys{max-width:420px;padding:0 24px 22px}
+#keys header{border-bottom:1px solid var(--line)}
+#keys strong{font:24px var(--serif)}
+#keys form button{font-size:25px;padding:0 6px}
+#keys dl>div{display:flex;align-items:center;margin:9px 0;font-size:15px}
+#keys dt{min-width:62px}
+#keys dd{margin:0}
+#keys label{font-size:14px;color:var(--muted)}
+@media(max-width:760px){
+ .school{grid-template-columns:100%;padding:16px 0;gap:6px}
+ .school p.honor{font-size:13px}
+ #education h2 i{white-space:nowrap}
+ footer{gap:6px;flex-wrap:wrap}
+ footer i{font-size:16px}
+ footer .key-help{font-size:12px}
+}
+
 #history .employer{display:block}
-#work .mainproject{display:block;max-width:72ch}

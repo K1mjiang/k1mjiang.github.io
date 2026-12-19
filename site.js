@@ -11,14 +11,14 @@
  const fromJob=params.get('from')==='history'
  if(fromJob){
    for(const back of document.querySelectorAll('a.back')){
-     back.hash='job-'+back.hash.slice(1)
+     if(!back.hash.startsWith('#job-'))back.hash='job-'+back.hash.slice(1)
      back.textContent=en?'← Back to experience':'← 返回工作经历'
    }
    toggle.search='?from=history'
  }
 
  // Map the current reading position to the corresponding block in the other language.
- const blocks=()=>[...document.querySelectorAll('main>section,main>article,.featured,.job,.project,.mainproject,.pr,#films button,.essay>.skills>dt,.essay>h3')]
+ const blocks=()=>[...document.querySelectorAll('main>section,main>article,.featured,.job,.project,.mainproject,.pr,.school,#films button,.essay>.skills>dt,.essay>h3')]
  toggle.addEventListener('click',()=>{
    const all=blocks()
    const chosen=all.filter(el=>el.getBoundingClientRect().top<=readingTop()+5).pop()
@@ -41,7 +41,7 @@
 
  // Re-apply the requested fragment after local fonts and media have settled.
  else if(location.hash&&performance.getEntriesByType('navigation')[0]?.type!=='back_forward'){
-   const target=document.getElementById(location.hash.slice(1))
+   const target=document.getElementById(location.hash.slice(1))||document.getElementById('job-'+location.hash.slice(1))
    if(target)window.addEventListener('load',()=>requestAnimationFrame(()=>{
      target.scrollIntoView({behavior:'instant'})
    }),{once:true})
@@ -54,6 +54,8 @@
    const select=(i,focus=false)=>{
      active=(i+views.length)%views.length
      views.forEach((v,j)=>v.hidden=j!==active)
+     const img=views[active].querySelector('img[data-full]')
+     if(img&&img.getAttribute('src')!==img.dataset.full){img.loading='eager';img.src=img.dataset.full}
      choices.forEach((c,j)=>c.setAttribute('aria-pressed',String(j===active)))
      if(focus)choices[active]?.focus({preventScroll:true})
    }

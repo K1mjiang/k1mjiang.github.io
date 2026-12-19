@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>404 · Target out of reach — Kaimeng Jiang</title>
+<link rel="icon" href="/arm-icon.svg">
+<script>try{if(localStorage.getItem('kaimeng.theme')==='dark')document.documentElement.className='dark'}catch{}</script>
+<style>
+:root{--ink:#21211e;--paper:#f8f7f2;--blue:#183e91;--line:#cccac1;--orange:#bc491c;--mute:#65645f}
+.dark{--ink:#f1f0ea;--paper:#14171c;--blue:#9bbaff;--line:#40454e;--orange:#ff935e;--mute:#b4b8c0}
+body{margin:0 auto;width:min(86%,980px);background:var(--paper);color:var(--ink);font:16px/1.6 -apple-system,"PingFang SC",sans-serif}
+header{margin:28px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;padding-bottom:18px}
+header a{color:inherit;text-decoration:none;font:600 22px 'Times New Roman',serif;letter-spacing:.05em}
+main{display:grid;grid-template-columns:1fr 1.1fr;gap:2vw;align-items:center;min-height:72vh}
+i{color:var(--orange);font:italic 38px 'Times New Roman',serif}
+h1{font:normal clamp(42px,5vw,70px)/1.06 'Times New Roman','Songti SC',serif;letter-spacing:-.04em;margin:22px 0}
+p,figcaption{color:var(--mute);margin:0 0 26px}
+figure{margin:0;text-align:center}
+figcaption{font-size:14px}
+a{color:var(--blue);text-underline-offset:6px}
+svg{width:100%;touch-action:none;cursor:crosshair;color:var(--blue)}
+output{color:var(--blue);display:block;margin-top:4px;font:italic 18px 'Times New Roman',serif}
+@media(max-width:730px){main{display:block}header{margin:20px 0 32px}figure{margin:12px auto 0;max-width:390px}h1{margin:8px 0 16px}p{margin-bottom:15px}}
+</style>
+</head>
+<body>
+<header><a href="/">Kaimeng Jiang</a><a href="/zh.html" lang="zh">中文首页 ↗</a></header>
+<main>
+<section><i>404</i><h1>Target out of reach</h1><p>This page couldn’t be found.<br><span lang="zh">没有找到这个页面。</span></p><a href="/">← Back to home</a></section>
+<figure>
+<svg viewBox="0 0 440 390" tabindex="0" aria-label="Move the target with arrow keys or drag to test the arm’s reach">
+<g stroke="var(--line)" fill="none"><circle cx="206" cy="195" r="162" stroke-dasharray="5 5"/><path d="M14 195H425M206 10V380"/></g>
+<path id="gap" stroke="var(--orange)" stroke-dasharray="3 5"/>
+<g stroke="currentColor" fill="var(--paper)" stroke-linejoin="round" stroke-width="3">
+<path id="arm" stroke-width="13" stroke-linecap="round" fill="none"/>
+<circle r="13" cx="206" cy="195"/><circle id="elbow" r="10"/><circle id="tip" r="7"/>
+</g>
+<g id="target" stroke="var(--orange)" stroke-width="2" fill="none"><circle r="9"/><path d="M-15 0H15M0 -15V15"/></g>
+</svg>
+<figcaption>Drag the target or use the arrow keys.<br><span lang="zh">拖动目标或按方向键，试试机械臂能伸多远。</span><output aria-live="polite"></output></figcaption>
+</figure>
+</main>
+<script>
+const svg=document.querySelector('svg'),el=id=>document.getElementById(id)
+let x=395,y=67
+function solve(a,b){
+ x=Math.min(422,Math.max(18,a))
+ y=Math.min(372,Math.max(18,b))
+ const u=x-206,v=y-195,d=Math.hypot(u,v),r=Math.min(162,d)
+ const theta=Math.atan2(v,u),q=theta-Math.acos(r/162)
+ const ex=206+81*Math.cos(q),ey=195+81*Math.sin(q),tx=206+r*Math.cos(theta),ty=195+r*Math.sin(theta)
+ const point=(name,X,Y)=>{el(name).setAttribute('cx',X);el(name).setAttribute('cy',Y)}
+ point('elbow',ex,ey);point('tip',tx,ty)
+ el('arm').setAttribute('d','M206 195L'+ex+' '+ey+'L'+tx+' '+ty)
+ el('target').setAttribute('transform','translate('+x+' '+y+')')
+ el('gap').setAttribute('d','M'+tx+' '+ty+'L'+x+' '+y)
+ const status=document.querySelector('output'),message=d>162?'Out of reach · 超出范围':'In reach · 可达'
+ if(message!==status.textContent)status.textContent=message
+}
+function move(e){
+ const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())
+ solve(p.x,p.y)
+}
+svg.onpointerdown=e=>{svg.setPointerCapture(e.pointerId);move(e)}
+svg.onpointermove=e=>{if(svg.hasPointerCapture(e.pointerId))move(e)}
+svg.onkeydown=e=>{
+ const step={ArrowUp:[0,-8],ArrowDown:[0,8],ArrowLeft:[-8,0],ArrowRight:[8,0]}[e.key]
+ if(step){e.preventDefault();solve(x+step[0],y+step[1])}
+}
+solve(x,y)
+</script>
+</body></html>
