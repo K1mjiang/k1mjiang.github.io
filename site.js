@@ -97,35 +97,4 @@
      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()
    }
  }
- const label=document.querySelector('#pr-count')
- if(!label)return
- const cacheKey='K1mjiang/IsaacLab/merged'
- let updated=0
- function show(count){
-   for(const counter of document.querySelectorAll('.merged-count'))counter.textContent=en?count+' merged PRs':'已合并 '+count+' 个 PR'
- }
- const minimum=document.querySelectorAll('.pr-pair .pr').length
- try{
-   const cached=JSON.parse(localStorage.getItem(cacheKey))
-   if(cached&&Number.isInteger(cached.count)&&cached.count>=minimum){
-     show(cached.count)
-     updated=cached.time
-   }
- }catch{}
- async function refresh(){
-   if(document.hidden||Date.now()-updated<86400000||navigator.onLine===false)return
-   const url='https://api.github.com/search/issues?q=repo%3Aisaac-sim%2FIsaacLab%20author%3AK1mjiang%20is%3Apr%20is%3Amerged&per_page=1'
-   updated=Date.now()
-   try{
-     const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)})
-     if(!response.ok)return
-     const {total_count:count,incomplete_results}=await response.json()
-     if(incomplete_results||!Number.isInteger(count)||count<minimum)return
-     show(count)
-     localStorage.setItem(cacheKey,JSON.stringify({count,time:updated}))
-   }catch{} // Static verified count or last successful result remains available.
- }
- refresh()
- document.addEventListener('visibilitychange',refresh)
- setInterval(refresh,3600000)
 })()
