@@ -54,13 +54,17 @@ function detect(pixels,view){
  const pivot=search(pixels,bank.slice(0,7),4,[W/2,H/2],76)
  return landmarks.map((_,i)=>i===4?pivot:search(pixels,bank,i,pivot,i<2?24:12))
 }
-function project(pose,view,point){
+function toWorld(pose,point){
  const [tx,ty,tz,a,b,c]=pose
  const ca=Math.cos(a),cb=Math.cos(b),cc=Math.cos(c),sa=Math.sin(a),sb=Math.sin(b),sc=Math.sin(c)
  const [x,y,z]=point
  const y1=ca*y-sa*z,z1=sa*y+ca*z,x1=cb*x+sb*z1
+ return [cc*x1-sc*y1+tx,sc*x1+cc*y1+ty,cb*z1-sb*x+tz]
+}
+function project(pose,view,point){
  const {R,eye,f}=cameras[view]
- const u=cc*x1-sc*y1+tx-eye[0],v=sc*x1+cc*y1+ty-eye[1],w=cb*z1-sb*x+tz-eye[2]
+ const [x,y,z]=toWorld(pose,point)
+ const u=x-eye[0],v=y-eye[1],w=z-eye[2]
  const dot=r=>r[0]*u+r[1]*v+r[2]*w
  const k=-f/dot(R[2])
  return [W*.5+k*dot(R[0]),H*.5-k*dot(R[1])]
@@ -232,6 +236,126 @@ function paint(){
   }
  }
 }
+// Synthetic scoring reference only. Neither the detector nor the fit receives it.
+const scoringPose=[[-1.0,2.2654755,-0.6172161,0.4712389,-0.1020365,-0.3839724],[-0.4927652,2.6645495,0.076835,0.5313507,-0.0829307,-0.4019975],[-0.0050231,3.0073416,0.7591886,0.582311,-0.0680159,-0.4130251],[0.4444826,3.2806787,1.3259626,0.6163616,-0.0578652,-0.4146982],[0.8384776,3.4740564,1.6908709,0.6283185,-0.0528687,-0.4056606],[1.161821,3.5800435,1.7983594,0.6163616,-0.0532184,-0.3858061],[1.4020868,3.5945668,1.6320639,0.582311,-0.0589009,-0.3563512],[1.5500417,3.5170682,1.2173016,0.5313507,-0.0696978,-0.3197197],[1.6,3.350526,0.6172161,0.4712389,-0.0851941,-0.2792527],[1.5500417,3.1013403,-0.076835,0.4111271,-0.1047944,-0.2387856],[1.4020868,2.7790871,-0.7591886,0.3601668,-0.1277455,-0.2021541],[1.161821,2.3961506,-1.3259626,0.3261162,-0.1531652,-0.1726993],[0.8384776,1.9672466,-1.6908709,0.3141593,-0.1800769,-0.1528448],[0.4444826,1.5088578,-1.7983594,0.3261162,-0.2074462,-0.1438072],[-0.0050231,1.0385997,-1.6320639,0.3601668,-0.2342214,-0.1454802],[-0.4927652,0.5745442,-1.2173016,0.4111271,-0.2593735,-0.1565078],[-1.0,0.1345245,-0.6172161,0.4712389,-0.281936,-0.1745329],[-1.5072348,-0.2645495,0.076835,0.5313507,-0.3010417,-0.1965823],[-1.9949769,-0.6073416,0.7591886,0.582311,-0.3159565,-0.2195283],[-2.4444826,-0.8806787,1.3259626,0.6163616,-0.3261072,-0.2405556],[-2.8384776,-1.0740564,1.6908709,0.6283185,-0.3311037,-0.2575645],[-3.161821,-1.1800435,1.7983594,0.6163616,-0.330754,-0.2694477],[-3.4020868,-1.1945668,1.6320639,0.582311,-0.3250715,-0.2762022],[-3.5500417,-1.1170682,1.2173016,0.5313507,-0.3142747,-0.2788601],[-3.6,-0.950526,0.6172161,0.4712389,-0.2987783,-0.2792527],[-3.5500417,-0.7013403,-0.076835,0.4111271,-0.279178,-0.2796452],[-3.4020868,-0.3790871,-0.7591886,0.3601668,-0.256227,-0.2823032],[-3.161821,0.0038494,-1.3259626,0.3261162,-0.2308072,-0.2890576],[-2.8384776,0.4327534,-1.6908709,0.3141593,-0.2038956,-0.3009409],[-2.4444826,0.8911422,-1.7983594,0.3261162,-0.1765262,-0.3179498],[-1.9949769,1.3614003,-1.6320639,0.3601668,-0.1497511,-0.3389771],[-1.5072348,1.8254558,-1.2173016,0.4111271,-0.1245989,-0.361923]]
+const overlay=element('#tip-overlay'),model=element('#tip-model')
+const context=model.getContext('2d')
+const tip=landmarks[0]
+let heading=0,elevation=-1.02,moving,drawRequest,shapeReady=false,loadingShape
+function deltaTip(pose){
+ const ref=toWorld(scoringPose[frame],tip)
+ return toWorld(pose,tip).map((x,i)=>x-ref[i])
+}
+function showTipError(edited){
+ const offset=deltaTip(solution.pose)
+ const before=edited?Math.hypot(...deltaTip(current.fit.pose)).toFixed(2)+' → ':''
+ element('#tip-mm').textContent=before+Math.hypot(...offset).toFixed(2)
+ element('#tip-delta').textContent=offset.map((v,i)=>'Δ'+'XYZ'[i]+' '+(v>=0?'+':'−')+Math.abs(v).toFixed(2)+' mm').join('\n')
+ if(overlay.open)queueDraw()
+}
+function queueDraw(){
+ if(!overlay.open||!current)return
+ if(!shapeReady){
+  if(loadingShape)return
+  loadingShape=document.createElement('script')
+  loadingShape.src=panel.dataset.mesh
+  loadingShape.onload=()=>{shapeReady=true;queueDraw()}
+  loadingShape.onerror=()=>{loadingShape=null;context.fillText(t('重新展开以重试','Reopen to retry'),30,60)}
+  document.head.append(loadingShape)
+  return
+ }
+ if(!drawRequest)drawRequest=requestAnimationFrame(compare)
+}
+let data,depth,offscreen,off,vertices
+function compare(){
+ drawRequest=0
+ const {width:w,height:h}=model
+ if(!vertices){
+  vertices=[]
+  for(let i=0;i<toolShape.points.length;i+=3)vertices.push(toolShape.points.slice(i,i+3).map(q=>q/100))
+  offscreen=document.createElement('canvas')
+  offscreen.width=w;offscreen.height=h;off=offscreen.getContext('2d')
+  data=off.createImageData(w,h);depth=new Float32Array(w*h)
+ }
+ const reference=scoringPose[frame]
+ const tx=Math.cos(heading),sx=Math.sin(heading),ty=Math.cos(elevation),sy=Math.sin(elevation)
+ const center=toWorld(reference,[3,0,0])
+ const view=pose=>pt=>{
+  const [u,v,z]=toWorld(pose,pt)
+  const x=u-center[0],y=v-center[1],d=z-center[2]
+  return [tx*x+sx*d,ty*y-sy*(tx*d-sx*x),ty*(tx*d-sx*x)+sy*y]
+ }
+ const coords=[solution.pose,reference].map(p=>vertices.map(view(p)))
+ let extentX=0,extentY=0
+ for(const points of coords)for(const [x,y] of points){
+  extentX=Math.max(extentX,Math.abs(x));extentY=Math.max(extentY,Math.abs(y))
+ }
+ const scale=Math.min((w*.45)/extentX,(h*.43)/extentY,22)
+ const screen=([x,y,z])=>[w/2+x*scale,h/2-y*scale,z]
+ context.clearRect(0,0,w,h)
+ let first
+ for(const [layer,points] of coords.entries()){
+  const pts=points.map(screen),rgb=data.data,faces=toolShape.faces
+  depth.fill(-Infinity);rgb.fill(0)
+  for(let k=0;k<faces.length;k+=3){
+   const [x,y,z]=pts[faces[k]],[x1,y1,z1]=pts[faces[k+1]],[x2,y2,z2]=pts[faces[k+2]]
+   const a=x1-x,b=y1-y,c=x2-x,d=y2-y,det=a*d-b*c
+   if(det>=-.0001)continue
+   const left=Math.floor(Math.min(x,x1,x2)),right=Math.ceil(Math.max(x,x1,x2))
+   const top=Math.floor(Math.min(y,y1,y2)),bottom=Math.ceil(Math.max(y,y1,y2))
+   const nx=((z1-z)*d-(z2-z)*b)*scale/det,ny=((z2-z)*a-(z1-z)*c)*scale/det
+   const intensity=.63+.54*Math.max(0,(.34*nx+.67*ny+.66)/Math.hypot(nx,ny,1))
+   const color=layer?[255,164,62]:[77,161,235]
+   for(let v=top;v<=bottom;v++){
+    let r=((left+.5-x)*d-(v+.5-y)*c)/det,s=((v+.5-y)*a-(left+.5-x)*b)/det
+    for(let i=left,n=v*w+left;i<=right;i++,n++,r+=d/det,s-=b/det){
+     if(r<0||s<0||r+s>1)continue
+     const near=z+r*(z1-z)+s*(z2-z)
+     if(near<=depth[n])continue
+     depth[n]=near
+     for(let j=0;j<3;j++)rgb[n*4+j]=color[j]*intensity
+     rgb[n*4+3]=255
+    }
+   }
+  }
+  if(layer===0)first=depth.slice()
+  else for(let n=0;n<w*h;n++)if(depth[n]>-Infinity){
+   const outline=[-1,1,-w,w].some(j=>depth[n+j]===-Infinity)
+   if(outline){
+    rgb[4*n]=255;rgb[4*n+1]=179;rgb[4*n+2]=80
+   }else rgb[n*4+3]=first[n]>-Infinity?38:209
+  }
+  off.putImageData(data,0,0)
+  context.drawImage(offscreen,0,0)
+ }
+ context.globalAlpha=1
+ const [base,pred]=[reference,solution.pose].map(p=>screen(view(p)(tip)))
+ context.setLineDash([6,5]);line(context,base,pred,'#ffffff',3);context.setLineDash([])
+ ring(context,base,10,'#ffa947',4)
+ ring(context,pred,6,'#f7ffff',2.5,'#167ed8')
+}
+overlay.ontoggle=queueDraw
+element('#tip-reset').onclick=()=>{heading=0;elevation=-1.02;queueDraw()}
+model.onpointerdown=e=>{
+ if(e.button!==0||!e.isPrimary)return
+ moving=[e.clientX,e.clientY,heading,elevation]
+ model.setPointerCapture(e.pointerId)
+}
+model.onpointermove=e=>{
+ if(!moving||!model.hasPointerCapture(e.pointerId))return
+ heading=moving[2]+(e.clientX-moving[0])*.013
+ elevation=moving[3]+(e.clientY-moving[1])*.013
+ queueDraw()
+}
+model.onlostpointercapture=()=>moving=null
+model.onkeydown=e=>{
+ if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return
+ e.preventDefault()
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight')heading+=e.key==='ArrowLeft'?-.16:.16
+ else elevation+=e.key==='ArrowDown'?.16:-.16
+ queueDraw()
+}
+
 function display(){
  const active=!!current
  const explained=changed&&step===2
@@ -246,6 +370,7 @@ function display(){
   el.textContent=(Math.abs(v)<.05?0:v).toFixed(1).replace('-','−')
  })
  rmsText.textContent=(explained?current.fit.rms.toFixed(1)+' → ':'')+solution.rms.toFixed(1)
+ showTipError(explained)
  fault.disabled=false
  fault.textContent=explained?t('恢复识别结果','Restore detections'):t('模拟钳尖误检','Misplace a tip')
  const text=[
@@ -314,6 +439,7 @@ fault.onclick=()=>{
  if(changed){restore();display();return}
  const [x,y]=viewPoints[1][0]
  edit(1,0,[x-30,y-79])
+ overlay.open=true
 }
 for(const [c,canvas] of screens.entries()){
  function point(e){

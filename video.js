@@ -10,7 +10,7 @@ const films={
  hands:['双臂遥操作','Bimanual teleoperation',13,sjtu,'2026.05'],
  maze:['移动机器人导航','Mobile robot navigation',14,nus,'2024.01–07'],
  uav:['无人机避障','Drone obstacle avoidance',10,nus,'2024.01–07'],
- gait:['外骨骼步态采集','Exoskeleton gait recording',13,say('重庆大学','Chongqing University'),'2023']
+ gait:['助力外骨骼步态分析','Gait analysis for exoskeleton assistance',13,say('重庆大学','Chongqing University'),'2023']
 }
 const techniques={
  pao:say('混合现实 · 在骨盆模型上叠加术前规划轨迹','Mixed reality · Overlaying the planned trajectory on a pelvic model'),
@@ -20,7 +20,7 @@ const techniques={
  hands:say('双手跟踪 · 用手部动作同步控制两条仿真机械臂','Hand tracking · Driving both simulated arms with coordinated hand motions'),
  maze:say('移动机器人导航 · 对照俯视画面与地图观察小车的行驶路线','Mobile navigation · Comparing the robot’s route with an overhead view of the maze'),
  uav:say('无人机避障 · 对照林地仿真和导航视图观察飞行路径','Obstacle avoidance · Following the flight path in the forest simulation and navigation view'),
- gait:say('惯性传感 · 用腿部 IMU 记录行走时的周期运动','Inertial sensing · Recording gait cycles with leg-mounted IMUs')
+ gait:say('分析腿部运动，目标是预测下一个步态阶段何时开始，让外骨骼适时助力。','We recorded leg motion to study how to predict the next gait phase and time exoskeleton assistance.')
 }
 const list=document.querySelector('#films'),modal=document.querySelector('#film-dialog'),player=modal.querySelector('video')
 const title=k=>films[k][en?1:0]

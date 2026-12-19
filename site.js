@@ -16,6 +16,13 @@
    }
    toggle.search='?from=top'
  }
+ if(params.get('from')==='projects'){
+   for(const back of document.querySelectorAll('a.back')){
+     back.hash='work'
+     back.textContent=en?'← Back to projects':'← 返回项目选录'
+   }
+   toggle.search='?from=projects'
+ }
  if(fromJob){
    for(const back of document.querySelectorAll('a.back')){
      if(!back.hash.startsWith('#job-'))back.hash='job-'+back.hash.slice(1)
@@ -25,7 +32,7 @@
  }
 
  // Map the current reading position to the corresponding block in the other language.
- const blocks=()=>[...document.querySelectorAll('main>section,main>article,.featured,.job,.project,.mainproject,.pr,.school,#films button,.pose,.essay>.skills>dt,.essay>h3')]
+ const blocks=()=>[...document.querySelectorAll('main>section,main>article,.featured,.job,.project,.mainproject,.pr,.school,#films button,.pose,.registration,.essay>.skills>dt,.essay>h3')]
  toggle.addEventListener('click',()=>{
    const all=blocks()
    const chosen=all.filter(el=>el.getBoundingClientRect().top<=readingTop()+5).pop()

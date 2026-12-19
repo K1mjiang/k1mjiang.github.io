@@ -23,14 +23,14 @@
 <meta name="twitter:title" content="手术器械无标记 6DoF 位姿估计 · Kaimeng Jiang">
 <meta name="twitter:description" content="我在瑞龙外科主导开发并部署了手术器械无标记测量系统。相机从不同角度拍摄器械，视觉模型识别钳尖、关节等关键点。把这些二维观测与器械三维结构对应起来，就能实时测量器械末端的位置和朝向，追踪它的实际运动轨迹。">
 <meta name="twitter:image" content="https://k1mjiang.github.io/share-ronovo-zh.jpg">
-<meta name="twitter:image:alt" content="手术器械无标记 6DoF 位姿估计 · Kaimeng Jiang"><link rel="icon" href="arm-icon.svg" type="image/svg+xml"><link rel="stylesheet" href="paper.css?v=c06a7bd2">
+<meta name="twitter:image:alt" content="手术器械无标记 6DoF 位姿估计 · Kaimeng Jiang"><link rel="icon" href="arm-icon.svg" type="image/svg+xml"><link rel="stylesheet" href="paper.css?v=377ab818">
 <body id="top"><header><a class="name" href="zh.html#top">姜凯萌</a>
 <nav><a href="zh.html#history" aria-current="location">工作</a><a href="zh.html#work">项目</a><a href="zh.html#opensource">开源</a><a href="zh.html#education">教育</a><a href="zh.html#about">关于</a></nav><div class="tools"><a class="lang" href="ronovo.html" lang="en">English</a>
 <button id="theme-toggle" type="button" aria-label="切换到深色模式">
 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 <path class="moon" d="M20.6 14.1A9 9 0 0 1 9.9 3.4a9 9 0 1 0 10.7 10.7Z"/>
 <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 1.5v2M12 20.5v2M1.5 12h2M20.5 12h2M4.6 4.6 6 6M18 18l1.4 1.4M4.6 19.4 6 18M18 6l1.4-1.4"/></g>
-</svg></button></div></header><main><article class="essay"><a class="go back" href="zh.html#job-ronovo">← 返回工作经历</a><h1>手术器械无标记 <span class="keep">6DoF 位姿估计</span></h1><div class="meta">瑞龙外科　·　2026.02–09</div><p>我在瑞龙外科主导开发并部署了手术器械无标记测量系统。相机从不同角度拍摄器械，视觉模型识别钳尖、关节等关键点。把这些二维观测与器械三维结构对应起来，就能实时测量器械末端的位置和朝向，追踪它的实际运动轨迹。</p><figure class="pose" id="pose" data-sequence="pose-motion.js?v=8aaaa26b" aria-labelledby="pose-heading">
+</svg></button></div></header><main><article class="essay"><a class="go back" href="zh.html#job-ronovo">← 返回工作经历</a><h1>手术器械无标记 <span class="keep">6DoF 位姿估计</span></h1><div class="meta">瑞龙外科　·　2026.02–09</div><p>我在瑞龙外科主导开发并部署了手术器械无标记测量系统。相机从不同角度拍摄器械，视觉模型识别钳尖、关节等关键点。把这些二维观测与器械三维结构对应起来，就能实时测量器械末端的位置和朝向，追踪它的实际运动轨迹。</p><figure class="pose" id="pose" data-mesh="tip-shape.js?v=53eeb6c2" data-sequence="pose-motion.js?v=8aaaa26b" aria-labelledby="pose-heading">
  <div class="pose-title"><h3 id="pose-heading">从二维关键点到器械位姿</h3><span>合成演示</span></div>
  <div class="pose-stages" role="group" aria-label="测量步骤">
  <button type="button" aria-pressed="false"><i>01</i> 相机图像</button><button type="button" aria-pressed="false"><i>02</i> 识别关键点</button><button type="button" aria-pressed="true"><i>03</i> 求解位姿</button>
@@ -44,13 +44,19 @@
  <div class="pose-message" role="status">正在读取双视角图像…</div>
  <div class="pose-readout">
  <div class="estimate"><div><span>X</span><b>–</b><small>mm</small></div><div><span>Y</span><b>–</b><small>mm</small></div><div><span>Z</span><b>–</b><small>mm</small></div><div><span>滚转</span><b>–</b><small>°</small></div><div><span>俯仰</span><b>–</b><small>°</small></div><div><span>偏航</span><b>–</b><small>°</small></div></div>
- <div class="residual"><span>重投影误差 <b id="pose-error">—</b> px</span><button type="button" id="perturb" disabled>模拟钳尖误检</button></div>
+ <div class="residual"><span>上钳尖三维误差 <b id="tip-mm">—</b> mm</span><span>重投影误差 <b id="pose-error">—</b> px</span><button type="button" id="perturb" disabled>模拟钳尖误检</button></div>
+ <details id="tip-overlay" class="pose-method">
+ <summary>对比真实位姿与估计位姿</summary>
+ <div class="tip-comparison"><canvas id="tip-model" width="760" height="360" tabindex="0" role="img" aria-label="钳尖偏差三维对照。拖动或用方向键旋转。"></canvas>
+ <div class="tip-info"><span>上钳尖偏差</span><div id="tip-delta"></div><button type="button" id="tip-reset">视角复位 ↺</button></div></div>
+ <div class="tip-legend"><span>合成真值</span><span>位姿估计</span><em>拖动旋转</em></div>
+ </details>
  </div>
  <div class="point-picker" hidden><button type="button" data-shift="-1" aria-label="上一个关键点">←</button><span></span><button type="button" data-shift="1" aria-label="下一个关键点">→</button></div>
  <figcaption><i>Fig. 3</i><span>浏览器用模板匹配识别两幅合成图像中的关键点，再用多视角几何求解位姿。示例固定钳口开度，数值仅用于演示。</span></figcaption>
  <details class="pose-method"><summary>如何检验这个位姿？</summary>
- <p>把六个已知的器械特征点按估计的位姿投回两幅图像。每个投影点与对应检测点之间的距离，就是它的重投影误差。上方显示全部 12 个观测的均方根误差，单位为原图像素。</p>
+ <p>三维误差是估计的上钳尖位置到合成真值的直线距离，单位为毫米。把六个已知的器械特征点按估计的位姿投回两幅图像。每个投影点与对应检测点之间的距离，就是它的重投影误差。上方显示全部 12 个观测的均方根误差，单位为原图像素。</p>
  <p>坐标原点在钳口转轴中心。位置和转角相对于虚拟工装给出。演示使用独立制作的器械模型与简化算法，未使用瑞龙内部图像、模型或测试数据。</p></details>
  <noscript>请启用 JavaScript 查看关键点识别与位姿估计过程。</noscript>
  </figure><dl class="skills"><dt>关键点识别</dt><dd>利用数字孪生生成带标注的多视角图像，训练视觉模型识别不同姿态下的器械关键点。</dd><dt>6DoF 位姿估计</dt><dd>将各视角中的二维关键点与器械三维结构对应，结合轮廓约束，求解三个方向的平移和旋转。</dd><dt>Sim2Real</dt><dd>将仿真数据上训练的感知模型迁移到实机相机，完成从图像采集、关键点识别到实时位姿输出的部署。</dd></dl><aside><a href="https://www.ronovo.com/" target="_blank" rel="noreferrer">瑞龙外科官网 ↗</a></aside><a class="go back" href="zh.html#job-ronovo">← 返回工作经历</a></article></main><footer><i>Kaimeng Jiang</i><button type="button" class="key-help" aria-haspopup="dialog" aria-controls="keys">快捷键 <kbd>?</kbd></button><a href="#top">回到页首 ↑</a></footer><dialog id="keys" aria-labelledby="keys-title"><header><strong id="keys-title">键盘快捷键</strong><form method="dialog"><button aria-label="关闭">×</button></form></header><dl><div><dt><kbd>G</kbd></dt><dd>打开 GitHub 主页</dd></div><div><dt><kbd>?</kbd></dt><dd>显示快捷键</dd></div><div><dt><kbd>← →</kbd></dt><dd>切换短片或设备视图</dd></div><div><dt><kbd>Esc</kbd></dt><dd>关闭弹窗</dd></div></dl><label><input id="single-keys" type="checkbox" checked> 启用单键快捷方式</label></dialog>
-<dialog id="film-dialog" aria-labelledby="title"><header><strong id="title" aria-live="polite"></strong><button class="close">关闭 ×</button></header><video controls playsinline muted></video><div class="film-chapters" hidden></div><div class="film-tech"></div><div class="film-info"><div><p></p><a class="film-story" hidden></a></div><div class="film-controls"><button data-dir="-1" aria-label="上一段">←</button><span></span><button data-dir="1" aria-label="下一段">→</button></div></div></dialog><script src="site.js?v=202a56ca"></script><script src="extras.js?v=8bf74de1"></script><script src="pose-data.js?v=a6b7d3c4"></script><script src="pose.js?v=87e24a2e"></script></body></html>
+<dialog id="film-dialog" aria-labelledby="title"><header><strong id="title" aria-live="polite"></strong><button class="close">关闭 ×</button></header><video controls playsinline muted></video><div class="film-chapters" hidden></div><div class="film-tech"></div><div class="film-info"><div><p></p><a class="film-story" hidden></a></div><div class="film-controls"><button data-dir="-1" aria-label="上一段">←</button><span></span><button data-dir="1" aria-label="下一段">→</button></div></div></dialog><script src="site.js?v=51912781"></script><script src="extras.js?v=8bf74de1"></script><script src="pose-data.js?v=a6b7d3c4"></script><script src="pose.js?v=025c0ab6"></script></body></html>
