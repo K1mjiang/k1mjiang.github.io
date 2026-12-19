@@ -484,12 +484,34 @@ html[data-theme="dark"] #history .org-sharpa img,html[data-theme="dark"] #histor
  .pr-demo{font-size:13px}
  .histogram{gap:2px}
 }
-.school{display:grid;grid-template-columns:34% 1fr;gap:2%;padding:21px 0;border-bottom:1px solid var(--line)}
-.school h3{font:normal clamp(21px,2.1vw,27px)/1.27 var(--serif);letter-spacing:-.02em;text-wrap:balance}
-.school time{font-size:16px;color:var(--muted)}
-.school p{color:var(--copy);line-height:1.55;margin-top:6px}
+.school{
+ display:grid;grid-template-columns:18% 14% minmax(0,1fr);column-gap:2%;
+ grid-template-areas:"date mark name" "date mark detail";
+ align-items:start;padding:24px 0;border-bottom:1px solid var(--line)
+}
+.school time{grid-area:date;font-size:16px;color:var(--muted);white-space:nowrap}
+.school h3{grid-area:name;font:normal clamp(21px,2.1vw,27px)/1.27 var(--serif);letter-spacing:-.02em;text-wrap:balance}
+.school-info{grid-area:detail}
+.school p{color:var(--copy);line-height:1.55;margin-top:6px;text-wrap:pretty}
 .school p.honor{font-size:14px;color:var(--muted)}
 .school p.honor:before{content:"✧";color:var(--blue);margin-right:7px}
+.uni-link{grid-area:mark;align-self:center;justify-self:center;display:grid;place-items:center;width:104px;min-height:72px}
+.uni-link:focus-visible{outline:2px solid var(--blue);outline-offset:5px}
+.uni-link span{display:block;width:66px;aspect-ratio:1}
+.uni-link img{display:block;width:100%;height:100%;object-fit:contain}
+.uni-link:is(.nus,.uc) span{width:100%;aspect-ratio:2.22}
+.uni-link:is(.nus,.uc) img+img,html[data-theme=dark] .uni-link:is(.nus,.uc) img:first-child{display:none}
+html[data-theme=dark] .uni-link:is(.nus,.uc) img+img{display:block}
+/* Preserve the full NUS signature to the left of the department divider. */
+.uni-link.nus span{aspect-ratio:2;overflow:hidden}
+.uni-link.nus img{width:auto;max-width:none;height:100%}
+html[data-theme=dark] .uni-link.nus span{aspect-ratio:2.22}
+html[data-theme=dark] .uni-link:is(.sjtu,.cqu) span{background:white;border-radius:50%;box-shadow:0 0 0 2px white}
+@media(min-width:761px) and (max-width:940px){
+ .school{grid-template-columns:20% 15% minmax(0,1fr)}
+ .uni-link{width:90px}
+ .school time{font-size:15px}
+}
 #education h2{padding-bottom:5px}
 #education article:last-child{border:0}
 kbd{font:13px ui-monospace,monospace;border:1px solid var(--line);padding:1px 5px;white-space:nowrap}
@@ -503,7 +525,15 @@ kbd{font:13px ui-monospace,monospace;border:1px solid var(--line);padding:1px 5p
 #keys dd{margin:0}
 #keys label{font-size:14px;color:var(--muted)}
 @media(max-width:760px){
- .school{grid-template-columns:100%;padding:16px 0;gap:6px}
+ .school{
+  grid-template-columns:minmax(0,1fr) 88px;
+  grid-template-areas:"date mark" "name mark" "detail detail";
+  padding:18px 0;gap:3px 14px
+ }
+ .school time{font-size:15px}
+ .uni-link{width:88px;min-height:52px}
+ .uni-link span{width:50px}
+ .school-info p{font-size:14px}
  .school p.honor{font-size:13px}
  #education h2 i{white-space:nowrap}
  footer{gap:6px;flex-wrap:wrap}
