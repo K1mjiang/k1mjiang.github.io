@@ -78,7 +78,7 @@ function play(index,override){
  controls.querySelector('span').textContent=(current+1)+' / '+queue.length
  chapters.hidden=!(list&&ortho.includes(key))
  ;[...chapters.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(ortho[i]===key)))
- const project=key==='gait'?'gait':ortho.includes(key)?'orthoreg':''
+ const project=['gait','hands'].includes(key)?key:ortho.includes(key)?'orthoreg':''
  story.hidden=!list||!project
  if(!story.hidden){
   story.href=project+(en?'':'-zh')+'.html'

@@ -23,6 +23,13 @@
    }
    toggle.search='?from=projects'
  }
+ if(params.get('from')==='about'){
+   for(const back of document.querySelectorAll('a.back')){
+     back.hash='path'
+     back.textContent=en?'← Back to timeline':'← 返回技术历程'
+   }
+   toggle.search='?from=about'
+ }
  if(fromJob){
    for(const back of document.querySelectorAll('a.back')){
      if(!back.hash.startsWith('#job-'))back.hash='job-'+back.hash.slice(1)
@@ -32,7 +39,7 @@
  }
 
  // Map the current reading position to the corresponding block in the other language.
- const blocks=()=>[...document.querySelectorAll('main>section,main>article,.featured,.job,.project,.mainproject,.pr,.school,#films button,.pose,.registration,.essay>.skills>dt,.essay>h3')]
+ const blocks=()=>[...document.querySelectorAll('main>section,main>article,.featured,.job,.project,.mainproject,.pr,.school,#films button,.pose,.registration,.motion,#interests,#path,.essay>.skills>dt,.essay>h3')]
  toggle.addEventListener('click',()=>{
    const all=blocks()
    const chosen=all.filter(el=>el.getBoundingClientRect().top<=readingTop()+5).pop()

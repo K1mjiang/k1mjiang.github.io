@@ -10,10 +10,38 @@
   const r=help.getBoundingClientRect()
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)help.close()
  }
+ const lab=document.querySelector('#kin-lab')
+ let loading
+ async function openLab(){
+  if(help.open)help.close()
+  if(!window.launchKinematics){
+   loading??=new Promise((resolve,reject)=>{
+    const script=document.createElement('script')
+    script.onload=resolve;script.onerror=reject;script.src=lab.dataset.src;document.head.append(script)
+   })
+   try{await loading}catch{loading=null;alert(t('加载失败，请重试。','Could not load the lab. Please retry.'));return}
+  }
+  if(!document.querySelector('dialog[open]'))window.launchKinematics()
+ }
+ document.querySelector('#try-kin').onclick=openLab
+ const questions=document.querySelector('.questions')
+ if(questions){
+  new IntersectionObserver(([entry],observer)=>{
+   if(entry.isIntersecting){questions.classList.add('moving');observer.disconnect()}
+  },{threshold:.2}).observe(questions)
+  for(const [href,selector] of [['#maze','#maze'],['#job-linear','#job-linear [data-study]']]){
+   const ref=document.querySelector('#path a[href="'+href+'"]'),target=document.querySelector(selector)
+   if(ref&&target){
+    ref.setAttribute('aria-haspopup','dialog')
+    ref.onclick=e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();target.click()}}
+   }
+  }
+ }
  document.addEventListener('keydown',e=>{
   if(!enabled.checked||e.defaultPrevented||e.isComposing||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.isContentEditable||e.target.closest('input,select,textarea,video')||document.querySelector('dialog[open]'))return
   if(e.key==='?'){e.preventDefault();help.showModal();return}
   if(e.shiftKey)return
+  if(e.key.toLowerCase()==='k'){e.preventDefault();openLab();return}
   if(e.key.toLowerCase()==='g'){e.preventDefault();window.open('https://github.com/K1mjiang','_blank','noopener,noreferrer')}
  })
  const demo=document.querySelector('[data-lab="offset"]')
