@@ -9,6 +9,13 @@
  const params=new URLSearchParams(location.search)
  const toggle=document.querySelector('.lang')
  const fromJob=params.get('from')==='history'
+ if(params.get('from')==='top'){
+   for(const back of document.querySelectorAll('a.back')){
+     back.hash='top'
+     back.textContent=en?'← Back to home':'← 返回首页'
+   }
+   toggle.search='?from=top'
+ }
  if(fromJob){
    for(const back of document.querySelectorAll('a.back')){
      if(!back.hash.startsWith('#job-'))back.hash='job-'+back.hash.slice(1)
@@ -18,7 +25,7 @@
  }
 
  // Map the current reading position to the corresponding block in the other language.
- const blocks=()=>[...document.querySelectorAll('main>section,main>article,.featured,.job,.project,.mainproject,.pr,.school,#films button,.essay>.skills>dt,.essay>h3')]
+ const blocks=()=>[...document.querySelectorAll('main>section,main>article,.featured,.job,.project,.mainproject,.pr,.school,#films button,.pose,.essay>.skills>dt,.essay>h3')]
  toggle.addEventListener('click',()=>{
    const all=blocks()
    const chosen=all.filter(el=>el.getBoundingClientRect().top<=readingTop()+5).pop()
@@ -88,7 +95,7 @@
  const cacheKey='K1mjiang/IsaacLab/merged'
  let updated=0
  function show(count){
-   label.textContent=en?count+' merged PRs':'已合并 '+count+' 个 PR'
+   for(const counter of document.querySelectorAll('.merged-count'))counter.textContent=en?count+' merged PRs':'已合并 '+count+' 个 PR'
  }
  const minimum=document.querySelectorAll('.pr-pair .pr').length
  try{

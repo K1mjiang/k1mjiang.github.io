@@ -12,6 +12,16 @@ const films={
  uav:['无人机避障','Drone obstacle avoidance',10,nus,'2024.01–07'],
  gait:['外骨骼步态采集','Exoskeleton gait recording',13,say('重庆大学','Chongqing University'),'2023']
 }
+const techniques={
+ pao:say('混合现实 · 在骨盆模型上叠加术前规划轨迹','Mixed reality · Overlaying the planned trajectory on a pelvic model'),
+ probe:say('点配准 · 用跟踪探针采集骨模型表面点','Point registration · Sampling the bone surface with a tracked probe'),
+ planes:say('混合现实导航 · 在配准后的骨模型上显示截骨平面','Mixed reality · Projecting resection planes onto a registered bone model'),
+ track:say('相对位姿跟踪 · 骨模型移动时同步更新截骨平面','Relative pose tracking · Keeping the planes aligned as the model moves'),
+ hands:say('双手跟踪 · 用手部动作同步控制两条仿真机械臂','Hand tracking · Driving both simulated arms with coordinated hand motions'),
+ maze:say('移动机器人导航 · 对照俯视画面与地图观察小车的行驶路线','Mobile navigation · Comparing the robot’s route with an overhead view of the maze'),
+ uav:say('无人机避障 · 对照林地仿真和导航视图观察飞行路径','Obstacle avoidance · Following the flight path in the forest simulation and navigation view'),
+ gait:say('惯性传感 · 用腿部 IMU 记录行走时的周期运动','Inertial sensing · Recording gait cycles with leg-mounted IMUs')
+}
 const list=document.querySelector('#films'),modal=document.querySelector('#film-dialog'),player=modal.querySelector('video')
 const title=k=>films[k][en?1:0]
 const date=k=>films[k][3]+' · '+(films[k][3]===sjtu?say('录于 ','Recorded '):films[k][3]===nus?say('项目周期 ','Project '):'')+films[k][4]
@@ -63,6 +73,8 @@ function play(index,override){
  controls.hidden=queue.length<2
  document.getElementById('title').textContent=(ortho.includes(key)?'OrthoReg · ':'')+title(key)
  modal.querySelector('p').textContent=date(key)
+ modal.querySelector('.film-tech').textContent=techniques[key]
+ player.setAttribute('aria-label',title(key))
  controls.querySelector('span').textContent=(current+1)+' / '+queue.length
  chapters.hidden=!(list&&ortho.includes(key))
  ;[...chapters.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(ortho[i]===key)))

@@ -83,3 +83,56 @@
  buttons.forEach((b,i)=>b.onclick=()=>flow(i===1))
  flow(true)
 })()
+
+// Contact actions work independently of the site's keyboard shortcuts.
+;(()=>{
+ const en=document.documentElement.lang==='en'
+ for(const link of document.querySelectorAll('.contact a[href^="mailto:"]')){
+  const address=link.getAttribute('href').slice(7)
+  const box=document.createElement('span'),b=document.createElement('button'),status=document.createElement('span')
+  box.className='address'
+  link.before(box);box.append(link,b,status)
+  b.type='button'
+  b.title=en?'Copy email address':'复制邮箱地址'
+  b.setAttribute('aria-label',b.title)
+  b.innerHTML='<svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.45" fill="none" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="11" rx="1.4"/><path d="M13 5V2H2v11h3"/></svg>'
+  status.setAttribute('role','status');status.setAttribute('aria-live','polite')
+  let timer
+  b.onclick=async()=>{
+   clearTimeout(timer)
+   try{
+    await navigator.clipboard.writeText(address)
+    status.textContent=en?'Copied':'已复制'
+   }catch{
+    const field=document.createElement('input')
+    field.readOnly=true;field.value=address
+    field.setAttribute('aria-label',en?'Email address':'邮箱地址')
+    status.replaceChildren(field);field.select()
+    let done=false
+    try{done=document.execCommand('copy')}catch{}
+    if(done){status.textContent=en?'Copied':'已复制';b.focus({preventScroll:true})}
+    else {field.focus();field.select();field.onblur=()=>status.replaceChildren();return}
+   }
+   timer=setTimeout(()=>status.replaceChildren(),1800)
+  }
+ }
+ if(!document.querySelector('main>.opening'))return
+ const links=[...document.querySelectorAll('body>header nav a')]
+ const sections=links.map(a=>document.querySelector(a.hash))
+ const head=document.querySelector('body>header')
+ let queued=false,selected=-2
+ const tick=()=>{
+  queued=false
+  const cut=head.getBoundingClientRect().bottom+Math.min(innerHeight*.18,116)
+  let current=-1
+  sections.forEach((s,i)=>{if(s&&s.getBoundingClientRect().top<=cut)current=i})
+  if(scrollY+innerHeight>=document.documentElement.scrollHeight-3)current=sections.length-1
+  if(current===selected)return
+  selected=current
+  links.forEach((a,i)=>{if(i===current)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')})
+ }
+ const queue=()=>{if(!queued){queued=true;requestAnimationFrame(tick)}}
+ window.addEventListener('scroll',queue,{passive:true});window.addEventListener('resize',queue)
+ new ResizeObserver(queue).observe(document.querySelector('main'))
+ tick()
+})()
