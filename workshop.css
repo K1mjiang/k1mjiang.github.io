@@ -18,7 +18,7 @@
 #path .path-preview{position:absolute;bottom:calc(100% + 10px);left:0;width:176px;padding:8px;display:block;color:var(--ink);font-size:13px;background:var(--sheet);border:1px solid var(--line);box-shadow:0 6px 22px #10142216;opacity:0;pointer-events:none;visibility:hidden;z-index:3}
 #path li:is(:last-child,:nth-last-child(2)) .path-preview{left:auto;right:0}
 #path img{display:block;object-fit:contain;width:100%;height:95px;background:#f8f7f2;margin:0 0 6px}
-#path img[src*="films"]{object-fit:cover}
+#path img[src*="films"],#path img[src^="data:image/jpeg"]{object-fit:cover}
 #path a:is(:hover,:focus-visible) .path-preview{visibility:visible;opacity:1}
 #try-kin{color:var(--blue);text-align:left}
 @media(prefers-reduced-motion:no-preference){
@@ -151,7 +151,9 @@
 }
 /* Synchronized front and wrist cameras */
 #replay{padding-top:10px;margin-top:23px}
-.replay-mode{gap:26px;margin-bottom:15px;font-size:16px}
+.replay-mode{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 15px;font-size:16px}
+.replay-mode strong{font-weight:500}
+.replay-mode span{color:var(--muted);font-size:14px}
 .camera-pair{position:relative;width:100%;margin:0 auto;overflow:hidden;aspect-ratio:1332/498;background:var(--vellum)}
 .camera-pair video{width:100%;max-height:none;height:100%;aspect-ratio:1332/498;cursor:pointer}
 .camera-pair[data-angle=both]:after{content:"";position:absolute;left:50%;top:0;height:100%;border-left:2px solid var(--sheet);pointer-events:none}

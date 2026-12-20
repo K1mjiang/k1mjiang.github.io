@@ -3,7 +3,7 @@ const en=document.documentElement.lang==='en'
 const say=(cn,eng)=>en?eng:cn
 const sjtu=say('上海交通大学','Shanghai Jiao Tong University'),nus=say('新加坡国立大学','National University of Singapore')
 const films={
- tubes:['试管抓取与入架','Test tube pick and place',24,'NVIDIA Isaac · Sim2Real','2026.10'],
+ tubes:['GR00T 试管抓取与入架','Test tube handling with GR00T',24,'NVIDIA Isaac · Sim2Real','2026.10'],
  probe:['探针取点','Probing',9,sjtu,'2026.07'],
  planes:['截骨平面','Resection planes',9,sjtu,'2026.07'],
  track:['移动跟踪','Tracking',12,sjtu,'2026.07'],
@@ -14,7 +14,7 @@ const films={
  gait:['助力外骨骼步态分析','Gait analysis for exoskeleton assistance',13,say('重庆大学','Chongqing University'),'2023']
 }
 const techniques={
- tubes:say('仿真回放 · SO-101 夹起横放的试管，转正后放入架孔。','Simulation · The SO-101 lifts a test tube, turns it upright and places it in the rack.'),
+ tubes:say('仿真回放 · 我用遥操作示范训练 GR00T，让 SO-101 夹起试管、转正并放入架孔。','Simulation · I trained GR00T on teleoperated demonstrations to guide the SO-101 from pickup to placement.'),
  pao:say('混合现实 · 在骨盆模型上叠加术前规划轨迹','Mixed reality · Overlaying the planned trajectory on a pelvic model'),
  probe:say('点配准 · 用跟踪探针采集骨模型表面点','Point registration · Sampling the bone surface with a tracked probe'),
  planes:say('混合现实导航 · 在配准后的骨模型上显示截骨平面','Mixed reality · Projecting resection planes onto a registered bone model'),
@@ -69,7 +69,8 @@ function play(index,override){
  const key=override||queue[current]
  stopPreview()
  player.pause()
- player.poster=base+key+'.webp'
+ const cover=document.querySelector('#films [data-key="'+key+'"] .thumb img')
+ player.poster=cover?.src||base+key+'.webp'
  player.src=base+key+'.mp4'
  player.style.aspectRatio=ratios[key]
  controls.hidden=queue.length<2
@@ -84,7 +85,7 @@ function play(index,override){
  story.hidden=!list||!project
  if(!story.hidden){
   story.href=project+(en?'':'-zh')+'.html'
-  story.textContent=key==='tubes'?say('查看双视角与真机测试 →','See both cameras and the hardware test →'):say('项目详情 →','Read project →')
+  story.textContent=key==='tubes'?say('查看项目和双视角回放 →','Project and dual-camera replay →'):say('项目详情 →','Read project →')
  }else story.removeAttribute('href')
  if(!modal.open)modal.showModal()
  player.play().catch(()=>{})

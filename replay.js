@@ -7,9 +7,9 @@
  const stage=$('.camera-pair'),video=$('video'),toggle=$('.replay-run'),bar=$('#replay-time')
  const markers=all('[data-cue]')
  const clock=n=>'0:'+String(Math.floor(n+.0001)).padStart(2,'0')
- let active='sim',cueing=false
+ let cueing=false
  function update(){
-  const time=video.currentTime,end=active==='sim'?24:8
+  const time=video.currentTime,end=Number(bar.max)
   if(!cueing)bar.value=time
   $('#replay-clock').textContent=clock(time)+' / '+clock(end)
   bar.setAttribute('aria-valuetext',clock(time))
@@ -27,23 +27,11 @@
  function angle(value){
   stage.dataset.angle=value
   for(const b of all('button[data-angle]'))b.setAttribute('aria-pressed',b.dataset.angle===value)
-  const source=active==='sim'?t('仿真','Simulation'):t('真机测试','Hardware test')
+  const source=t('GR00T 仿真回放','GR00T simulation replay')
   const view={both:t('左侧正面，右侧腕部','Front left, wrist right'),front:t('正面相机','Front view'),wrist:t('腕部相机','Wrist view')}
   video.setAttribute('aria-label',source+' · '+view[value])
  }
  for(const b of all('button[data-angle]'))b.onclick=()=>angle(b.dataset.angle)
- for(const b of all('[data-feed]'))b.onclick=()=>{
-  if(b.dataset.feed===active)return
-  active=b.dataset.feed
-  const base='media/films/tubes-'+active
-  video.pause()
-  video.poster=base+'.webp';video.src=base+'.mp4'
-  $('.replay-file').href=base+'.mp4'
-  bar.max=active==='sim'?24:8
-  for(const choice of all('[data-feed]'))choice.setAttribute('aria-pressed',choice===b)
-  for(const notes of all('[data-notes]'))notes.hidden=notes.dataset.notes!==active
-  angle(stage.dataset.angle);update();play()
- }
  function start(){if(video.paused)play();else video.pause()}
  toggle.onclick=video.onclick=start
  for(const b of markers)b.onclick=()=>{
