@@ -3,6 +3,7 @@ const en=document.documentElement.lang==='en'
 const say=(cn,eng)=>en?eng:cn
 const sjtu=say('上海交通大学','Shanghai Jiao Tong University'),nus=say('新加坡国立大学','National University of Singapore')
 const films={
+ tubes:['试管抓取与入架','Test tube pick and place',24,'NVIDIA Isaac · Sim2Real','2026.10'],
  probe:['探针取点','Probing',9,sjtu,'2026.07'],
  planes:['截骨平面','Resection planes',9,sjtu,'2026.07'],
  track:['移动跟踪','Tracking',12,sjtu,'2026.07'],
@@ -13,6 +14,7 @@ const films={
  gait:['助力外骨骼步态分析','Gait analysis for exoskeleton assistance',13,say('重庆大学','Chongqing University'),'2023']
 }
 const techniques={
+ tubes:say('仿真回放 · SO-101 夹起横放的试管，转正后放入架孔。','Simulation · The SO-101 lifts a test tube, turns it upright and places it in the rack.'),
  pao:say('混合现实 · 在骨盆模型上叠加术前规划轨迹','Mixed reality · Overlaying the planned trajectory on a pelvic model'),
  probe:say('点配准 · 用跟踪探针采集骨模型表面点','Point registration · Sampling the bone surface with a tracked probe'),
  planes:say('混合现实导航 · 在配准后的骨模型上显示截骨平面','Mixed reality · Projecting resection planes onto a registered bone model'),
@@ -24,10 +26,10 @@ const techniques={
 }
 const list=document.querySelector('#films'),modal=document.querySelector('#film-dialog'),player=modal.querySelector('video')
 const title=k=>films[k][en?1:0]
-const date=k=>films[k][3]+' · '+(films[k][3]===sjtu?say('录于 ','Recorded '):films[k][3]===nus?say('项目周期 ','Project '):'')+films[k][4]
+const date=k=>films[k][3]+' · '+(films[k][3]===sjtu||k==='tubes'?say('录于 ','Recorded '):films[k][3]===nus?say('项目周期 ','Project '):'')+films[k][4]
 const base='media/films/', ortho=['probe','planes','track']
 const catalogue=Array.from(document.querySelectorAll('#films button[data-key]'),b=>b.dataset.key)
-const ratios={probe:'16/9',planes:'1040/540',track:'1040/540',pao:'902/486',hands:'600/464',maze:'870/604',uav:'1060/546',gait:'626/468'}
+const ratios={tubes:'666/498',probe:'16/9',planes:'1040/540',track:'1040/540',pao:'902/486',hands:'600/464',maze:'870/604',uav:'1060/546',gait:'626/468'}
 const controls=modal.querySelector('.film-controls')
 let pending,preview,queue=[],current=0
 function stopPreview(){
@@ -78,11 +80,11 @@ function play(index,override){
  controls.querySelector('span').textContent=(current+1)+' / '+queue.length
  chapters.hidden=!(list&&ortho.includes(key))
  ;[...chapters.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(ortho[i]===key)))
- const project=['gait','hands'].includes(key)?key:ortho.includes(key)?'orthoreg':''
+ const project=['gait','hands','tubes'].includes(key)?key:ortho.includes(key)?'orthoreg':''
  story.hidden=!list||!project
  if(!story.hidden){
   story.href=project+(en?'':'-zh')+'.html'
-  story.textContent=say('项目详情 →','Read project →')
+  story.textContent=key==='tubes'?say('查看双视角与真机测试 →','See both cameras and the hardware test →'):say('项目详情 →','Read project →')
  }else story.removeAttribute('href')
  if(!modal.open)modal.showModal()
  player.play().catch(()=>{})
