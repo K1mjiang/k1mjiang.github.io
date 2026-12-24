@@ -47,10 +47,73 @@ details p{margin-top:15px;max-width:42em}
 section:not(.opening){margin-bottom:72px}
 .catalog{display:grid;grid-template-columns:32% 68%;border-top:1px solid}
 .catalog h2{border:0}
-#films button{width:100%;display:flex;align-items:center;gap:24px;padding:14px 0}
-#films button+button,.job+.job{border-top:1px solid var(--line)}
-#films img{width:114px}#films em{margin-left:auto;font:italic 18px var(--serif);color:var(--muted)}
+/* Both actions use the same row. The link reserves its own track next to play. */
+#films{--still:114px;--transport:86px;--inset:24px;min-width:0}
+.film-row{display:grid;grid-template-columns:var(--still) minmax(0,1fr) auto var(--transport);align-items:center}
+.film-row+.film-row,.job+.job{border-top:1px solid var(--line)}
+#films button{
+ grid-area:1/1/2/-1;display:grid;align-items:center;padding:14px 0;text-align:left;line-height:1.5;
+ grid-template-columns:var(--still) minmax(0,1fr) var(--action,0px) var(--transport);
+ grid-template-columns:subgrid
+}
+.film-row .thumb{grid-area:1/1}
+.film-caption{grid-area:1/2;padding-left:var(--inset);min-width:0;overflow-wrap:anywhere}
+.film-play{grid-area:1/4;display:flex;justify-content:flex-end}
+.film-play>span{display:inline-flex;align-items:center;gap:13px}
+#films em{font:italic 18px var(--serif);color:var(--muted)}
 .arrow{color:var(--blue)}
+#films button:is(:hover,:focus-visible){text-decoration:none}
+#films button:focus-visible{outline:none}
+#films button:focus-visible .thumb{outline:2px solid var(--blue);outline-offset:4px}
+#films button:is(:hover,:focus-visible) .film-caption{text-decoration:underline;text-underline-offset:4px}
+#films button:is(:hover,:focus-visible) .arrow path{fill:currentColor}
+.demo-link,.film-story:not([hidden]){
+ display:inline-flex;align-items:center;gap:6px;line-height:1.45;white-space:nowrap;
+ color:var(--blue);font-size:14px;min-height:44px
+}
+.click-mark{flex:none}
+.demo-link:is(:hover,:focus-visible) .rays,.film-story:is(:hover,:focus-visible) .rays{stroke:var(--orange)}
+.demo-link:is(:hover,:focus-visible) span,.film-story:is(:hover,:focus-visible) span{text-decoration:underline;text-underline-offset:4px}
+#history .work-text .go.demo-link{display:inline-flex;margin:1px 0 -7px;font-size:15px}
+.film-row .demo-link{grid-area:1/3;position:relative;align-self:stretch;margin:5px 0;padding:0 13px;justify-content:flex-start}
+.film-row .demo-link:after{content:"";position:absolute;right:0;background:var(--line);height:18px;width:1px}
+@supports not (grid-template-columns:subgrid){
+ .film-row.has-demo{--action:110px}
+ html[lang=en] .film-row.has-demo{--action:156px}
+ @media(max-width:555px){
+   .film-row.has-demo{--action:66px}
+   html[lang=en] .film-row.has-demo{--action:94px}
+ }
+}
+html[lang=en] .film-row .demo-link{min-width:152px}
+@media(max-width:1000px){
+ #work.catalog{display:block}
+ #work.catalog h2{padding-bottom:10px}
+}
+@media(max-width:1060px){
+ #films{--still:102px;--inset:16px;--transport:74px}
+ .film-row .demo-link{font-size:13px;padding:0 9px;gap:4px}
+ html[lang=en] .film-row .demo-link{min-width:136px}
+ .film-play>span{gap:9px}
+}
+@media(max-width:760px){
+ #films{--still:95px;--inset:12px;--transport:66px}
+ #films button{font-size:14px;line-height:1.35}
+}
+@media(max-width:555px){
+ #films{--still:clamp(70px,23vw,102px);--inset:10px;--transport:0px}
+ .film-play{position:relative;grid-area:1/1;aspect-ratio:16/9;width:100%;align-items:end;justify-content:start}
+ .film-play>span{gap:3px;padding:2px 5px 2px 3px;background:#0e1015ce;color:white}
+ #films .film-play .arrow{width:11px;height:12px;color:inherit;order:-1}
+ .film-play path{fill:currentColor}
+ #films em{font-size:14px;line-height:1.1;color:inherit}
+ .film-row .demo-link{padding:0 0 0 8px;flex-direction:column;justify-content:center;gap:2px;min-width:66px;font-size:12px}
+ html[lang=en] .film-row .demo-link{min-width:94px}
+ .film-row .demo-link:after{display:none}
+ .film-caption{text-wrap:pretty}
+ .film-caption small{text-wrap:balance}
+ #films button{padding:13px 0}
+}
 .job{display:grid;grid-template-columns:14% 34% 52%;align-items:baseline;padding:20px 0}
 time{font:italic 19px var(--serif)}
 .job b{font-weight:500}
@@ -73,7 +136,7 @@ video{display:block;width:100%;max-height:65vh;aspect-ratio:16/9;background:blac
  h2{font-size:21px;padding:18px 0 20px}h2 i{font-size:17px}h3{font-size:36px;margin-top:12px}h4{font-size:16px}
  .notes summary{display:grid;grid-template-columns:1fr auto;gap:5px;font-size:16px}.notes i{grid-row:2;font-size:16px}.notes summary:after{grid-row:1;grid-column:2}
  .mainproject{margin-bottom:19px}section:not(.opening){margin-bottom:46px}
- #films button{gap:12px;font-size:14px}#films img{width:26%}.job{grid-template-columns:23% auto;gap:6px}.job p{grid-column:2;font-size:14px}time{font-size:15px}.job b{font-size:15px}
+ .job{grid-template-columns:23% auto;gap:6px}.job p{grid-column:2;font-size:14px}time{font-size:15px}.job b{font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.poster img{transition:none}}
 .lang{padding-left:23px;border-left:1px solid var(--line);color:var(--blue);font:17px var(--serif)}
@@ -100,7 +163,6 @@ html[lang=en] h2{letter-spacing:-.02em;font-size:31px;font-weight:400}
 .project{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:20px;padding:18px 0;border-top:1px solid var(--line);font-size:18px}
 .project i{color:var(--muted);font:italic 17px var(--serif)}
 .project span:last-child{color:var(--blue)}
-#films button{text-align:left;line-height:1.5}
 #films small{font-size:13px}
 .essay{max-width:760px;margin:56px auto 90px}
 .essay h1{font:500 clamp(32px,4vw,52px)/1.25 var(--serif);letter-spacing:-.025em;margin:30px 0 12px;text-wrap:balance}
@@ -124,7 +186,7 @@ html[lang=en] h2{letter-spacing:-.02em;font-size:31px;font-weight:400}
  .lang{font-size:15px;padding-left:10px}
  nav{gap:13px;font-size:13px}
  .essay{margin:26px auto 52px}.essay p{font-size:16px}.essay h3{font-size:21px}
- #films small{font-size:12px}#films button{gap:8px}.gait{gap:6px}
+ #films small{font-size:12px}.gait{gap:6px}
  html[lang=en] .focus{font-size:clamp(19px,5.7vw,28px)}
  html[lang=en] .name{letter-spacing:0;font-size:17px}
  html[lang=en] nav{gap:10px;font-size:12px}
@@ -214,7 +276,7 @@ html[lang=en] .name{font-family:var(--serif);letter-spacing:-.035em;white-space:
 .contact a{white-space:nowrap}
 .oss-summary{margin-bottom:18px}
 .oss-summary h3{margin:0}
-#films .thumb{position:relative;display:block;flex:none;width:114px;aspect-ratio:16/9;overflow:hidden}
+#films .thumb{position:relative;display:block;width:100%;aspect-ratio:16/9;overflow:hidden}
 #films .thumb img,#films video.preview{width:100%;height:100%;object-fit:cover;display:block}
 #films video.preview{position:absolute;inset:0;pointer-events:none;opacity:0}
 #films video.preview.ready{opacity:1}
@@ -238,7 +300,6 @@ body:has(dialog[open]){overflow:hidden}
  #history time{color:var(--muted);font-size:15px}
  .oss-summary{margin:10px 0 12px}
  .contact{gap:10px 20px;font-size:15px}
- #films .thumb{width:26%}
  .film-info{flex-wrap:wrap;gap:4px}
  .film-controls{margin-left:auto}
 }
@@ -418,7 +479,6 @@ html[data-theme="dark"] #history .org-sharpa img,html[data-theme="dark"] #histor
 .poster .preview.ready{opacity:1}
 .poster span{z-index:1}
 .movie .poster img{object-fit:cover}
-.film-story{color:var(--blue);font-size:14px}
 .film-chapters:not([hidden]){display:flex;justify-content:center;gap:clamp(12px,4vw,38px);padding:10px 0 6px;font-size:14px}
 .film-chapters button[aria-pressed=true]{color:var(--blue);border-bottom:1px solid}
 #film-dialog .close{white-space:nowrap}
@@ -430,10 +490,7 @@ html[data-theme="dark"] #history .org-sharpa img,html[data-theme="dark"] #histor
 .essay .standalone .poster img{aspect-ratio:626/468}
 @media(max-width:760px){
  #work.catalog h2 i{display:inline;margin-left:6px}
- #films button{line-height:1.35;gap:10px}
  #films small{line-height:1.42}
- #films .arrow{font-size:14px}
- #films button>span:nth-child(2){min-width:0;overflow-wrap:anywhere}
  .lead .quick{font-size:14px;margin-top:13px}
  .lead .hint{margin-top:12px}
  html[lang=en] body>header nav{gap:4px;font-size:clamp(11px,3.32vw,14px)}
@@ -562,7 +619,6 @@ body>header nav a[aria-current=location]:hover{text-decoration:none}
 .related a{color:var(--blue)}
 .oss-intro{margin-bottom:22px}
 #films .arrow{flex:none}
-#films button:hover .arrow path{fill:currentColor}
 #film-dialog .film-tech{margin-top:12px;font-size:15px;line-height:1.55;text-wrap:pretty}
 #film-dialog .film-info{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 #film-dialog .film-chapters button{min-height:36px}
@@ -585,8 +641,6 @@ body>header nav a[aria-current=location]:hover{text-decoration:none}
  #restore{min-width:34px;height:40px}
  .opening #bend{width:20%;height:40px}
  .opening figcaption{gap:4px}
- #films .arrow{width:13px}
- #films button{gap:8px}
  #film-dialog .film-tech{font-size:14px}
  #film-dialog .film-chapters{padding-block:6px 0}
  #film-dialog .film-info p{font-size:12px}
@@ -612,10 +666,7 @@ body>header nav a[aria-current=location]:hover{text-decoration:none}
 }
 @media(max-width:360px){
  .opening{padding-bottom:14px}
- #films button{gap:6px}
- #films .thumb{width:23%}
  #films small{font-size:11.5px}
- #films .arrow{width:12px}
  #film-dialog{padding-inline:12px}
  .drawing figcaption{gap:2px}
  .drawing figcaption i{margin-right:0;font-size:13px}
@@ -711,10 +762,6 @@ body>header nav a[aria-current=location]:hover{text-decoration:none}
  .estimate b{font-size:15px}
  .estimate small{font-size:11px}
 }
-#history .work-text .demo-go{margin-left:20px}
-.try-projects{padding:6px 12px 12px 0;font-size:15px;line-height:1.45}
-.try-projects h3{color:var(--muted);font:italic 17px/1.6 var(--serif);margin:0 0 7px}
-.try-projects a{color:var(--blue);display:block;width:fit-content;padding:6px 0}
 .jump-reg{display:inline-block;padding:4px 0}
 .registration{border-top:1px solid var(--ink);margin:26px 0 36px}
 .essay .registration h3{font:500 24px/1.25 var(--serif);margin:0;letter-spacing:-.01em}
@@ -748,9 +795,6 @@ html[data-theme=dark] .bone-view{background:radial-gradient(circle at 80% 35%,#2
 .registration figcaption i{white-space:nowrap}
 @media(max-width:760px){
  #work.catalog h2{padding-bottom:10px}
- .try-projects{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;padding:0 0 8px;font-size:14px}
- .try-projects h3{font-size:14px;flex-basis:100%;margin:0}
- .try-projects a{padding:3px 0 8px;min-height:32px}
  #surface{aspect-ratio:2}
  .reg-presets{gap:14px;font-size:14px}
  .reg-presets label{font-size:13px}
@@ -766,7 +810,6 @@ html[data-theme=dark] .bone-view{background:radial-gradient(circle at 80% 35%,#2
 @media(max-width:500px){
  .reg-presets{font-size:13px;gap:0;justify-content:space-between}
  .reg-presets label{font-size:12px;margin-left:0}
- .try-projects{gap:3px 15px;font-size:13px}
  #surface{aspect-ratio:1.76}
 }
 @media(max-width:365px){
@@ -774,7 +817,6 @@ html[data-theme=dark] .bone-view{background:radial-gradient(circle at 80% 35%,#2
  .reg-presets label{font-size:11px;gap:3px}
  .reg-values>div+div{padding-left:7px}
  .reg-values b{font-size:22px}
- .try-projects{font-size:12px}
 }
 #tip-overlay{margin-top:6px}
 .pose .residual{justify-content:flex-start;flex-wrap:wrap;gap:0 23px;line-height:1.45}

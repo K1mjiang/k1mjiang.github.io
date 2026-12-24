@@ -58,6 +58,10 @@ function previewFilm(button){
  },180)
 }
 const story=modal.querySelector('.film-story'),chapters=modal.querySelector('.film-chapters')
+// Returning from a demo should restore the film list with the player closed.
+story.addEventListener('click',e=>{
+ if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey)modal.close()
+})
 for(const key of ortho){
  const b=document.createElement('button')
  b.textContent=title(key);b.type='button'
@@ -81,12 +85,16 @@ function play(index,override){
  controls.querySelector('span').textContent=(current+1)+' / '+queue.length
  chapters.hidden=!(list&&ortho.includes(key))
  ;[...chapters.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(ortho[i]===key)))
- const project=['gait','hands','tubes'].includes(key)?key:ortho.includes(key)?'orthoreg':''
- story.hidden=!list||!project
- if(!story.hidden){
-  story.href=project+(en?'':'-zh')+'.html'
-  story.textContent=key==='tubes'?say('查看项目和双视角回放 →','Project and dual-camera replay →'):say('项目详情 →','Read project →')
- }else story.removeAttribute('href')
+ // Use the row's link for every chapter, including all three OrthoReg clips.
+ const action=list?.querySelector('[data-key="'+queue[current]+'"] + .demo-link')
+ story.hidden=!action
+ if(action){
+  story.href=action.href
+  story.replaceChildren(...Array.from(action.children,node=>node.cloneNode(true)))
+ }else{
+  story.removeAttribute('href')
+  story.replaceChildren()
+ }
  if(!modal.open)modal.showModal()
  player.play().catch(()=>{})
 }
